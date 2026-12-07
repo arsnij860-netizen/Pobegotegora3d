@@ -38,15 +38,19 @@ jobs:
           SDKMANAGER="$(find /usr/lib/android-sdk -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root=/usr/lib/android-sdk --licenses || true
-          "$SDKMANAGER" --sdk_root=/usr/lib/android-sdk --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" --sdk_root=/usr/lib/android-sdk --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
-          mkdir -p "$HOME/.config/godot"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
           export/android/android_sdk_path = "/usr/lib/android-sdk"
           export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
           EOF
 
           java -version
@@ -59,7 +63,7 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Export Android APK
-        run: godot --headless --verbose --path . --export-release "Android" build/PobegOtEgora.apk
+        run: godot --headless --verbose --path . --export-debug "Android" build/PobegOtEgora.apk
 
       - name: Verify APK
         run: test -s build/PobegOtEgora.apk

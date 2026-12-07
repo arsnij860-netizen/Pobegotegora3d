@@ -53,7 +53,7 @@ func _build_world() -> void:
     _add_box("Небо над двором", Vector3(0,18,31), Vector3(80,0.2,80), Color(0.25,0.34,0.43))
     _add_box("Учительский стол", Vector3(-5,0.65,-7), Vector3(3.2,1.3,1.3), Color(0.34,0.2,0.12))
     _add_box("Спортивная площадка", Vector3(-8,-0.05,13), Vector3(14,0.2,8), Color(0.16,0.24,0.31))
-    _add_sphere("Ваза", Vector3(3,0.75,-8), 0.42, Color(0.2,0.55,0.72))
+    _build_vase_model(Vector3(3,0.05,-8))
     _add_item("Баскетбольный мяч", Vector3(-9,0.55,12), "basketball", Color(0.85,0.31,0.08))
     _add_box("Вертолёт-площадка", Vector3(-10,0.05,29), Vector3(7,0.2,5), Color(0.25,0.27,0.28))
     _add_box("Снегоуборщик-площадка", Vector3(10,0.05,29), Vector3(7,0.2,5), Color(0.28,0.3,0.22))
@@ -68,6 +68,7 @@ func _build_world() -> void:
     _add_item("Ключ снегоуборщика", Vector3(10,0.5,32), "snow_key", Color(1,0.82,0.12))
     _add_item("Ключ выхода", Vector3(0,0.5,18), "exit_key", Color(1,0.82,0.12))
     _build_school_details()
+    _build_car_model(Vector3(-5.0,0.0,37.0))
 
 func _add_box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
     var body := StaticBody3D.new()
@@ -653,3 +654,95 @@ func _build_school_details() -> void:
     _detail_box("Табличка КЛАСС", Vector3(6.72,2.8,-12), Vector3(0.08,0.55,2.3), Color(0.08,0.18,0.26))
     _detail_box("Дверь спортзала", Vector3(-8,1.5,8.22), Vector3(2.1,3.0,0.12), Color(0.38,0.24,0.14))
     _detail_box("Дверная ручка", Vector3(-7.2,1.55,8.1), Vector3(0.08,0.22,0.08), Color(0.82,0.72,0.48), 0.8)
+
+
+func _detail_cylinder(n: String, p: Vector3, radius: float, height: float, color: Color, metal: float = 0.0, sides: int = 24) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    node.name = n
+    node.position = p
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    mesh.radial_segments = sides
+    node.mesh = mesh
+    node.material_override = _make_material(color, 0.72, metal)
+    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    add_child(node)
+    return node
+
+func _detail_torus(n: String, p: Vector3, inner: float, outer: float, color: Color, metal: float = 0.0) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    node.name = n
+    node.position = p
+    var mesh := TorusMesh.new()
+    mesh.inner_radius = inner
+    mesh.outer_radius = outer
+    mesh.rings = 24
+    mesh.ring_segments = 12
+    node.mesh = mesh
+    node.material_override = _make_material(color, 0.48, metal)
+    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    add_child(node)
+    return node
+
+func _build_vase_model(origin: Vector3) -> void:
+    var ceramic := _make_material(Color(0.10,0.38,0.55), 0.2, 0.12)
+    var glaze := _make_material(Color(0.28,0.67,0.79), 0.18, 0.08)
+    var base := _detail_cylinder("Ваза — основание", origin + Vector3(0,0.08,0), 0.28, 0.16, Color(0.08,0.29,0.43))
+    base.scale.x = 1.0
+    var foot := _detail_cylinder("Ваза — ножка", origin + Vector3(0,0.2,0), 0.17, 0.16, ceramic)
+    var body := MeshInstance3D.new()
+    body.name = "Ваза — округлый корпус"
+    body.position = origin + Vector3(0,0.57,0)
+    var body_mesh := SphereMesh.new()
+    body_mesh.radius = 0.43
+    body_mesh.height = 0.92
+    body.mesh = body_mesh
+    body.scale = Vector3(0.9,1.0,0.9)
+    body.material_override = ceramic
+    body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    add_child(body)
+    _detail_cylinder("Ваза — горлышко", origin + Vector3(0,1.04,0), 0.19, 0.27, glaze)
+    _detail_torus("Ваза — золотистый ободок", origin + Vector3(0,1.18,0), 0.16, 0.205, Color(0.78,0.61,0.27), 0.68)
+    _detail_torus("Ваза — декоративная полоса", origin + Vector3(0,0.55,0), 0.37, 0.395, Color(0.72,0.56,0.25), 0.58)
+    _detail_cylinder("Ваза — внутреннее отверстие", origin + Vector3(0,1.045,0), 0.145, 0.018, Color(0.025,0.045,0.06))
+
+func _build_car_model(origin: Vector3) -> void:
+    var paint := _make_material(Color(0.12,0.28,0.62), 0.28, 0.42)
+    var dark_glass := _make_material(Color(0.07,0.18,0.24), 0.16, 0.28)
+    var rubber := _make_material(Color(0.025,0.028,0.032), 0.96)
+    var chrome := _make_material(Color(0.62,0.66,0.7), 0.22, 0.82)
+    # Low, compact school-staff car with separate body, bonnet and cabin.
+    _detail_box("Автомобиль — днище", origin + Vector3(0,0.68,0), Vector3(4.1,0.42,1.85), Color(0.09,0.1,0.12), 0.35)
+    _detail_box("Автомобиль — кузов", origin + Vector3(0,0.92,0), Vector3(4.25,0.58,1.95), Color(0.12,0.28,0.62), 0.42)
+    _detail_box("Автомобиль — капот", origin + Vector3(-1.22,1.22,0), Vector3(1.48,0.22,1.88), Color(0.15,0.34,0.72), 0.38)
+    _detail_box("Автомобиль — багажник", origin + Vector3(1.48,1.18,0), Vector3(1.0,0.2,1.82), Color(0.12,0.28,0.62), 0.42)
+    _detail_box("Автомобиль — крыша", origin + Vector3(0.28,1.82,0), Vector3(1.95,0.18,1.62), Color(0.1,0.25,0.56), 0.4)
+    # Windows and pillars.
+    _detail_box("Автомобиль — лобовое стекло", origin + Vector3(-0.55,1.53,0), Vector3(0.08,0.62,1.55), Color(0.09,0.2,0.27), 0.24)
+    _detail_box("Автомобиль — заднее стекло", origin + Vector3(1.12,1.52,0), Vector3(0.08,0.56,1.5), Color(0.09,0.2,0.27), 0.24)
+    for side in [-0.81,0.81]:
+        _detail_box("Автомобиль — боковое стекло", origin + Vector3(0.28,1.55,side), Vector3(1.32,0.48,0.035), Color(0.08,0.2,0.28), 0.22)
+        _detail_box("Автомобиль — стойка", origin + Vector3(0.28,1.55,side*1.02), Vector3(0.08,0.58,0.09), Color(0.07,0.09,0.12), 0.3)
+        _detail_box("Автомобиль — зеркало", origin + Vector3(-0.52,1.43,side*1.2), Vector3(0.28,0.14,0.22), Color(0.12,0.28,0.62), 0.3)
+    # Four rubber tyres, alloy hubs and wheel arches.
+    for x in [-1.35,1.35]:
+        for side in [-1.0,1.0]:
+            var wheel_pos := origin + Vector3(x,0.63,side*0.98)
+            var tyre := _detail_torus("Автомобиль — шина", wheel_pos, 0.23, 0.39, Color(0.025,0.028,0.032))
+            tyre.rotation.y = PI * 0.5
+            var hub := _detail_cylinder("Автомобиль — диск", wheel_pos, 0.235, 0.12, Color(0.52,0.56,0.6), 0.8, 24)
+            hub.rotation.z = PI * 0.5
+            hub.position.z += side * 0.045
+            var cap := _detail_cylinder("Автомобиль — ступица", wheel_pos + Vector3(0,0,side*0.12), 0.09, 0.035, Color(0.16,0.2,0.26), 0.75)
+            cap.rotation.z = PI * 0.5
+    # Front/rear bumpers, grille, lamps and door handles.
+    _detail_box("Автомобиль — передний бампер", origin + Vector3(-2.16,0.72,0), Vector3(0.16,0.25,1.9), Color(0.18,0.2,0.22), 0.5)
+    _detail_box("Автомобиль — задний бампер", origin + Vector3(2.16,0.72,0), Vector3(0.16,0.25,1.9), Color(0.18,0.2,0.22), 0.5)
+    _detail_box("Автомобиль — решётка радиатора", origin + Vector3(-2.255,0.98,0), Vector3(0.025,0.25,0.72), Color(0.035,0.045,0.055), 0.35)
+    for side in [-0.66,0.66]:
+        _detail_box("Автомобиль — фара", origin + Vector3(-2.24,1.15,side), Vector3(0.06,0.22,0.43), Color(0.94,0.88,0.64), 0.15)
+        _detail_box("Автомобиль — задний фонарь", origin + Vector3(2.17,1.12,side), Vector3(0.06,0.24,0.38), Color(0.72,0.08,0.045), 0.1)
+        _detail_box("Автомобиль — ручка двери", origin + Vector3(0.35,1.18,side*1.01), Vector3(0.32,0.055,0.035), chrome.albedo_color, 0.75)
+    _detail_box("Автомобиль — номерной знак", origin + Vector3(-2.25,0.76,0), Vector3(0.025,0.13,0.48), Color(0.86,0.88,0.84), 0.2)

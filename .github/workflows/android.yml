@@ -46,9 +46,11 @@ jobs:
           echo "Using Java at: $JAVA_HOME"
 
       - name: Import project
+        shell: bash
         run: godot --headless --editor --path . --import
 
       - name: Export APK
+        shell: bash
         run: |
           set -euxo pipefail
           mkdir -p build

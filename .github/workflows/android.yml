@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   workflow_dispatch:
 
 jobs:
@@ -13,38 +13,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Install build dependencies
+      - name: Configure Android SDK
+        shell: bash
         run: |
-          apt-get update
-          apt-get install -y curl unzip
-
-      - name: Install Godot Android export templates
-        run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
-          curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz \
-            -o /tmp/godot-templates.tpz
-          unzip -o /tmp/godot-templates.tpz -d /tmp/godot-templates
-          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
-
-      - name: Configure Android SDK and Java
-        run: |
-          JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
-          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=/usr/lib/android-sdk" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" >> "$GITHUB_ENV"
-
-          SDKMANAGER="$(find /usr/lib/android-sdk -type f -name sdkmanager | head -n 1)"
-          test -n "$SDKMANAGER"
-          yes | "$SDKMANAGER" --sdk_root=/usr/lib/android-sdk --licenses || true
-          "$SDKMANAGER" --sdk_root=/usr/lib/android-sdk --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
-
-          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          mkdir -p "$HOME/.android"
+          mkdir -p "$HOME/.config/godot"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
-
           [resource]
           export/android/android_sdk_path = "/usr/lib/android-sdk"
           export/android/java_sdk_path = "$JAVA_HOME"
@@ -52,26 +28,15 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-
-          java -version
-          "$SDKMANAGER" --list_installed
-
-      - name: Prepare build directory
-        run: mkdir -p build
-
-      - name: Import project assets
-        run: godot --headless --editor --path . --quit
-
-      - name: Export Android APK
-        run: godot --headless --verbose --path . --export-debug "Android" build/PobegOtEgora.apk
-
-      - name: Verify APK
-        run: test -s build/PobegOtEgora.apk
-
+      - name: Import project
+        run: godot --headless --editor --path . --import
+      - name: Export APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/PobegOtEgora3D.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PobegOtEgora-Android
-          path: build/PobegOtEgora.apk
+          name: Pobeg-Ot-Egora-3D-APK
+          path: build/PobegOtEgora3D.apk
           if-no-files-found: error
-          retention-days: 14

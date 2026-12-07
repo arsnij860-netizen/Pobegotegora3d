@@ -10,7 +10,13 @@ var enemy_speed := 2.5
 var look_delta := Vector2.ZERO
 var move_axis := Vector2.ZERO
 var joystick_touch := -1
+var look_touch := -1
+var joystick_knob: ColorRect
 var inventory: Dictionary = {}
+var inventory_slots: Array[String] = ["", "", ""]
+var inventory_buttons: Array[Button] = []
+var selected_slot := 0
+var drop_button: Button
 var current_hint := ""
 var interact_target: Node3D
 var game_over := false
@@ -301,75 +307,215 @@ func _build_enemy() -> void:
 
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
+    layer.layer = 5
     add_child(layer)
+
     status_label = Label.new()
-    status_label.position = Vector2(18,18)
-    status_label.add_theme_font_size_override("font_size",22)
-    status_label.add_theme_color_override("font_color",Color.WHITE)
+    status_label.position = Vector2(22, 18)
+    status_label.add_theme_font_size_override("font_size", 18)
+    status_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+    status_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.06, 0.9))
+    status_label.add_theme_constant_override("shadow_offset_x", 2)
+    status_label.add_theme_constant_override("shadow_offset_y", 2)
     layer.add_child(status_label)
+
     prompt_label = Label.new()
-    prompt_label.anchor_left = 0.25
-    prompt_label.anchor_right = 0.75
-    prompt_label.anchor_top = 0.76
-    prompt_label.anchor_bottom = 0.86
+    prompt_label.anchor_left = 0.28
+    prompt_label.anchor_right = 0.72
+    prompt_label.anchor_top = 0.78
+    prompt_label.anchor_bottom = 0.9
     prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    prompt_label.add_theme_font_size_override("font_size",20)
-    prompt_label.add_theme_color_override("font_color",Color.WHITE)
+    prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    prompt_label.add_theme_font_size_override("font_size", 20)
+    prompt_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82))
+    prompt_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.04, 0.95))
+    prompt_label.add_theme_constant_override("shadow_offset_x", 2)
+    prompt_label.add_theme_constant_override("shadow_offset_y", 2)
     layer.add_child(prompt_label)
+
+    # Left virtual joystick with a movable thumb.
     joystick = Control.new()
+    joystick.anchor_left = 0.025
     joystick.anchor_top = 1.0
     joystick.anchor_bottom = 1.0
-    joystick.offset_left = 24
-    joystick.offset_right = 194
-    joystick.offset_top = -194
-    joystick.offset_bottom = -24
-    joystick.size = Vector2(170,170)
+    joystick.offset_left = 0
+    joystick.offset_right = 174
+    joystick.offset_top = -190
+    joystick.offset_bottom = -16
     joystick.mouse_filter = Control.MOUSE_FILTER_STOP
     joystick.gui_input.connect(_on_joystick_input)
     layer.add_child(joystick)
+
     var circle := ColorRect.new()
-    circle.position = Vector2(15,15)
-    circle.size = Vector2(140,140)
-    circle.color = Color(0.1,0.1,0.12,0.35)
+    circle.position = Vector2(7, 7)
+    circle.size = Vector2(160, 160)
+    circle.color = Color(0.025, 0.045, 0.06, 0.48)
     circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    circle.add_theme_stylebox_override("panel", _ui_style(Color(0.025, 0.045, 0.06, 0.48), Color(0.82, 0.82, 0.74, 0.65), 80))
     joystick.add_child(circle)
+
+    joystick_knob = ColorRect.new()
+    joystick_knob.position = Vector2(57, 57)
+    joystick_knob.size = Vector2(60, 60)
+    joystick_knob.color = Color(0.82, 0.84, 0.78, 0.82)
+    joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    joystick_knob.add_theme_stylebox_override("panel", _ui_style(Color(0.82, 0.84, 0.78, 0.82), Color(1, 1, 1, 0.9), 40))
+    joystick.add_child(joystick_knob)
+
+    # Three quick slots, similar to a compact adventure-game inventory.
+    var inventory_panel := Panel.new()
+    inventory_panel.anchor_left = 0.5
+    inventory_panel.anchor_right = 0.5
+    inventory_panel.anchor_top = 1.0
+    inventory_panel.anchor_bottom = 1.0
+    inventory_panel.offset_left = -174
+    inventory_panel.offset_right = 174
+    inventory_panel.offset_top = -104
+    inventory_panel.offset_bottom = -16
+    inventory_panel.add_theme_stylebox_override("panel", _ui_style(Color(0.025, 0.045, 0.06, 0.78), Color(0.76, 0.72, 0.6, 0.9), 12))
+    layer.add_child(inventory_panel)
+
+    var slots_row := HBoxContainer.new()
+    slots_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    slots_row.add_theme_constant_override("separation", 8)
+    slots_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    inventory_panel.add_child(slots_row)
+
+    for i in range(3):
+        var slot := Button.new()
+        slot.custom_minimum_size = Vector2(96, 76)
+        slot.text = str(i + 1) + "\nПУСТО"
+        slot.add_theme_font_size_override("font_size", 14)
+        slot.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86))
+        slot.add_theme_stylebox_override("normal", _ui_style(Color(0.14, 0.18, 0.2, 0.94), Color(0.58, 0.62, 0.6, 0.9), 8))
+        slot.add_theme_stylebox_override("hover", _ui_style(Color(0.22, 0.29, 0.3, 0.98), Color(0.9, 0.8, 0.53, 1), 8))
+        slot.add_theme_stylebox_override("pressed", _ui_style(Color(0.34, 0.3, 0.2, 0.98), Color(1.0, 0.82, 0.38, 1), 8))
+        slot.focus_mode = Control.FOCUS_NONE
+        slot.pressed.connect(_select_inventory_slot.bind(i))
+        slots_row.add_child(slot)
+        inventory_buttons.append(slot)
+
     interact_button = Button.new()
-    interact_button.text = "ВЗЯТЬ / ДЕЙСТВИЕ"
+    interact_button.text = "ДЕЙСТВИЕ"
     interact_button.anchor_left = 1
     interact_button.anchor_right = 1
     interact_button.anchor_top = 1
     interact_button.anchor_bottom = 1
-    interact_button.offset_left = -224
-    interact_button.offset_right = -24
-    interact_button.offset_top = -166
-    interact_button.offset_bottom = -104
+    interact_button.offset_left = -174
+    interact_button.offset_right = -20
+    interact_button.offset_top = -178
+    interact_button.offset_bottom = -116
+    interact_button.add_theme_font_size_override("font_size", 17)
+    interact_button.add_theme_stylebox_override("normal", _ui_style(Color(0.12, 0.28, 0.23, 0.92), Color(0.75, 0.88, 0.72), 14))
+    interact_button.add_theme_stylebox_override("pressed", _ui_style(Color(0.2, 0.42, 0.31, 1), Color(1, 1, 1), 14))
+    interact_button.focus_mode = Control.FOCUS_NONE
     interact_button.pressed.connect(_interact)
     layer.add_child(interact_button)
+
     jump_button = Button.new()
     jump_button.text = "ПРЫЖОК"
     jump_button.anchor_left = 1
     jump_button.anchor_right = 1
     jump_button.anchor_top = 1
     jump_button.anchor_bottom = 1
-    jump_button.offset_left = -164
-    jump_button.offset_right = -24
-    jump_button.offset_top = -92
-    jump_button.offset_bottom = -30
+    jump_button.offset_left = -174
+    jump_button.offset_right = -20
+    jump_button.offset_top = -104
+    jump_button.offset_bottom = -42
+    jump_button.add_theme_font_size_override("font_size", 17)
+    jump_button.add_theme_stylebox_override("normal", _ui_style(Color(0.16, 0.24, 0.38, 0.92), Color(0.72, 0.82, 0.98), 14))
+    jump_button.add_theme_stylebox_override("pressed", _ui_style(Color(0.22, 0.36, 0.56, 1), Color(1, 1, 1), 14))
+    jump_button.focus_mode = Control.FOCUS_NONE
     jump_button.pressed.connect(_jump)
     layer.add_child(jump_button)
+
+    drop_button = Button.new()
+    drop_button.text = "ВЫБРОСИТЬ"
+    drop_button.anchor_left = 1
+    drop_button.anchor_right = 1
+    drop_button.anchor_top = 1
+    drop_button.anchor_bottom = 1
+    drop_button.offset_left = -174
+    drop_button.offset_right = -20
+    drop_button.offset_top = -36
+    drop_button.offset_bottom = -4
+    drop_button.add_theme_font_size_override("font_size", 13)
+    drop_button.add_theme_stylebox_override("normal", _ui_style(Color(0.32, 0.15, 0.12, 0.9), Color(0.9, 0.65, 0.55), 10))
+    drop_button.focus_mode = Control.FOCUS_NONE
+    drop_button.pressed.connect(_drop_selected_item)
+    layer.add_child(drop_button)
+
     end_panel = Panel.new()
     end_panel.visible = false
-    end_panel.anchor_left = 0.25
-    end_panel.anchor_right = 0.75
-    end_panel.anchor_top = 0.3
-    end_panel.anchor_bottom = 0.7
+    end_panel.anchor_left = 0.2
+    end_panel.anchor_right = 0.8
+    end_panel.anchor_top = 0.28
+    end_panel.anchor_bottom = 0.72
+    end_panel.add_theme_stylebox_override("panel", _ui_style(Color(0.035, 0.055, 0.065, 0.96), Color(0.88, 0.76, 0.48), 16))
     layer.add_child(end_panel)
     var end_label := Label.new()
     end_label.text = "ПОБЕГ УДАЛСЯ!"
     end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     end_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    end_label.add_theme_font_size_override("font_size", 26)
+    end_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
     end_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     end_panel.add_child(end_label)
+    _refresh_inventory_ui()
+
+func _ui_style(bg: Color, border_color: Color, radius: int) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = bg
+    style.border_color = border_color
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(radius)
+    style.content_margin_left = 6
+    style.content_margin_right = 6
+    style.content_margin_top = 4
+    style.content_margin_bottom = 4
+    return style
+
+func _select_inventory_slot(index: int) -> void:
+    selected_slot = clampi(index, 0, 2)
+    _refresh_inventory_ui()
+
+func _refresh_inventory_ui() -> void:
+    if inventory_buttons.is_empty():
+        return
+    var names := {
+        "key_class": "Ключ класса",
+        "key_vase": "Ключ вазы",
+        "scissors": "Ножницы",
+        "key_gym": "Ключ зала",
+        "exit_key": "Ключ выхода",
+        "heli_blades": "Лопасти",
+        "heli_key": "Ключ вертолёта",
+        "snow_wheels": "Колёса",
+        "snow_engine": "Двигатель",
+        "snow_key": "Ключ машины"
+    }
+    for i in range(3):
+        var item_id := inventory_slots[i]
+        var caption := str(i + 1) + "\nПУСТО"
+        if item_id != "":
+            caption = str(i + 1) + "\n" + str(names.get(item_id, item_id))
+        inventory_buttons[i].text = caption
+        inventory_buttons[i].modulate = Color(1.0, 0.88, 0.58) if i == selected_slot else Color.WHITE
+
+func _drop_selected_item() -> void:
+    var item_id := inventory_slots[selected_slot]
+    if item_id == "":
+        return
+    inventory.erase(item_id)
+    inventory_slots[selected_slot] = ""
+    for item in world_items:
+        if is_instance_valid(item) and item.get_meta("item_id", "") == item_id:
+            item.global_position = player.global_position + (-player.global_transform.basis.z * 1.3) + Vector3(0, 0.2, 0)
+            item.visible = true
+            item.set_meta("taken", false)
+            break
+    _refresh_inventory_ui()
+    _message("Предмет выброшен.")
 
 func _on_joystick_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
@@ -379,17 +525,28 @@ func _on_joystick_input(event: InputEvent) -> void:
         elif event.index == joystick_touch:
             joystick_touch = -1
             move_axis = Vector2.ZERO
+            if is_instance_valid(joystick_knob):
+                joystick_knob.position = joystick.size * 0.5 - joystick_knob.size * 0.5
     elif event is InputEventScreenDrag and event.index == joystick_touch:
         _set_joystick(event.position)
 
 func _set_joystick(pos: Vector2) -> void:
     var center := joystick.size * 0.5
-    move_axis = (pos-center) / 65.0
+    var offset := pos - center
+    move_axis = offset / 62.0
     if move_axis.length() > 1.0:
         move_axis = move_axis.normalized()
+    if is_instance_valid(joystick_knob):
+        joystick_knob.position = center - joystick_knob.size * 0.5 + move_axis * 34.0
 
 func _input(event: InputEvent) -> void:
-    if event is InputEventScreenDrag and event.position.x > get_viewport().size.x * 0.38:
+    var viewport_size := get_viewport().get_visible_rect().size
+    if event is InputEventScreenTouch:
+        if event.pressed and event.position.x > viewport_size.x * 0.42 and event.position.y < viewport_size.y - 190:
+            look_touch = event.index
+        elif not event.pressed and event.index == look_touch:
+            look_touch = -1
+    elif event is InputEventScreenDrag and event.index == look_touch:
         look_delta += event.relative
     elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
         look_delta += event.relative
@@ -515,9 +672,21 @@ func _find_item(n: String) -> Node3D:
     return null
 
 func _pickup(item: Node3D, id: String) -> void:
+    if inventory.has(id):
+        return
+    var free_slot := -1
+    for i in range(3):
+        if inventory_slots[i] == "":
+            free_slot = i
+            break
+    if free_slot == -1:
+        _message("Все 3 слота заняты! Выбери предмет и нажми «ВЫБРОСИТЬ».")
+        return
     inventory[id] = true
+    inventory_slots[free_slot] = id
     item.set_meta("taken",true)
     item.visible = false
+    _refresh_inventory_ui()
     _message("Найдено: " + item.name)
 
 func _update_status() -> void:

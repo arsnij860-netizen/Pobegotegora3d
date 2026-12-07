@@ -112,17 +112,98 @@ func _add_item(n: String, p: Vector3, item_id: String, c: Color) -> void:
     item.name = n
     item.position = p
     item.set_meta("item_id", item_id)
-    var mesh := MeshInstance3D.new()
-    var sm := SphereMesh.new()
-    sm.radius = 0.24
-    sm.height = 0.48
-    mesh.mesh = sm
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = c
+    var mat := _make_material(c, 0.34, 0.22)
     mat.emission_enabled = true
-    mat.emission = c * 0.22
-    mesh.material_override = mat
-    item.add_child(mesh)
+    mat.emission = c * 0.12
+    if item_id.begins_with("key") or item_id.ends_with("_key"):
+        var shaft := MeshInstance3D.new()
+        var shaft_mesh := BoxMesh.new()
+        shaft_mesh.size = Vector3(0.12,0.42,0.08)
+        shaft.mesh = shaft_mesh
+        shaft.position.y = -0.06
+        shaft.material_override = mat
+        item.add_child(shaft)
+        var bow := MeshInstance3D.new()
+        var bow_mesh := SphereMesh.new()
+        bow_mesh.radius = 0.16
+        bow_mesh.height = 0.1
+        bow.mesh = bow_mesh
+        bow.position = Vector3(0,0.2,0)
+        bow.scale = Vector3(1.0,0.62,0.55)
+        bow.material_override = mat
+        item.add_child(bow)
+        for tooth in range(2):
+            var bit := MeshInstance3D.new()
+            var bit_mesh := BoxMesh.new()
+            bit_mesh.size = Vector3(0.16,0.06,0.08)
+            bit.mesh = bit_mesh
+            bit.position = Vector3(0.11,-0.18+float(tooth)*0.1,0)
+            bit.material_override = mat
+            item.add_child(bit)
+    elif item_id == "basketball":
+        var ball_mesh := MeshInstance3D.new()
+        var sphere := SphereMesh.new()
+        sphere.radius = 0.36
+        sphere.height = 0.72
+        ball_mesh.mesh = sphere
+        ball_mesh.material_override = _make_material(Color(0.82,0.25,0.055),0.72)
+        item.add_child(ball_mesh)
+        for stripe_rot in [0.0,1.5708]:
+            var stripe := MeshInstance3D.new()
+            var stripe_mesh := TorusMesh.new()
+            stripe_mesh.inner_radius = 0.342
+            stripe_mesh.outer_radius = 0.355
+            stripe.mesh = stripe_mesh
+            stripe.rotation.x = stripe_rot
+            stripe.material_override = _make_material(Color(0.08,0.07,0.06),0.8)
+            item.add_child(stripe)
+    elif item_id == "scissors":
+        for angle in [-0.55,0.55]:
+            var blade := MeshInstance3D.new()
+            var blade_mesh := BoxMesh.new()
+            blade_mesh.size = Vector3(0.07,0.48,0.035)
+            blade.mesh = blade_mesh
+            blade.rotation.z = angle
+            blade.material_override = _make_material(Color(0.72,0.78,0.82),0.24,0.72)
+            item.add_child(blade)
+        var handle := MeshInstance3D.new()
+        var handle_mesh := TorusMesh.new()
+        handle_mesh.inner_radius = 0.08
+        handle_mesh.outer_radius = 0.12
+        handle.mesh = handle_mesh
+        handle.position.y = -0.22
+        handle.material_override = _make_material(Color(0.12,0.22,0.62),0.4)
+        item.add_child(handle)
+    elif item_id == "snow_wheels":
+        var wheel := MeshInstance3D.new()
+        var wheel_mesh := CylinderMesh.new()
+        wheel_mesh.top_radius = 0.3
+        wheel_mesh.bottom_radius = 0.3
+        wheel_mesh.height = 0.18
+        wheel.mesh = wheel_mesh
+        wheel.rotation.z = 1.5708
+        wheel.material_override = _make_material(Color(0.08,0.08,0.09),0.95)
+        item.add_child(wheel)
+    elif item_id == "heli_blades":
+        var blade := MeshInstance3D.new()
+        var blade_mesh := BoxMesh.new()
+        blade_mesh.size = Vector3(1.15,0.06,0.14)
+        blade.mesh = blade_mesh
+        blade.material_override = _make_material(Color(0.16,0.17,0.18),0.38,0.6)
+        item.add_child(blade)
+        var blade2 := MeshInstance3D.new()
+        blade2.mesh = blade_mesh
+        blade2.rotation.y = 1.5708
+        blade2.material_override = blade.material_override
+        item.add_child(blade2)
+    else:
+        var mesh := MeshInstance3D.new()
+        var sm := SphereMesh.new()
+        sm.radius = 0.24
+        sm.height = 0.48
+        mesh.mesh = sm
+        mesh.material_override = mat
+        item.add_child(mesh)
     var col := CollisionShape3D.new()
     var sh := SphereShape3D.new()
     sh.radius = 0.75

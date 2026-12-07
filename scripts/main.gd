@@ -242,7 +242,8 @@ func _build_player() -> void:
     add_child(light)
     var env := WorldEnvironment.new()
     var environment := Environment.new()
-    environment.background_mode = Environment.BG_SKY
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color(0.38, 0.57, 0.7)
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.52,0.55,0.62)
     environment.ambient_light_energy = 0.72
@@ -257,7 +258,7 @@ func _build_player() -> void:
     environment.glow_enabled = true
     environment.glow_intensity = 0.25
     environment.fog_enabled = true
-    environment.fog_light_color = Color(0.55,0.59,0.65)
+    environment.fog_light_color = Color(0.68,0.76,0.8)
     environment.fog_density = 0.004
     env.environment = environment
     add_child(env)

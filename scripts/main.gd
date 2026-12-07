@@ -795,4 +795,3 @@ func _build_wall_finishes() -> void:
 
 func _wall_finish_segment(n: String, p: Vector3, size: Vector3, color: Color) -> void:
     var node := _detail_box(n, p, size, color, 0.0)
-    node.material_override.roughness = 0.92

@@ -1,0 +1,28 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Prepare build directory
+        run: mkdir -p build
+      - name: Import project assets
+        run: godot --headless --editor --path . --quit
+      - name: Export Android APK
+        run: godot --headless --path . --export-release "Android" build/PobegOtEgora.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PobegOtEgora-Android
+          path: build/PobegOtEgora.apk
+          if-no-files-found: error
+          retention-days: 14

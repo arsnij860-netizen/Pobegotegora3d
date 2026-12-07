@@ -13,11 +13,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Configure Android SDK
+
+      - name: Install matching Godot Android export templates
         shell: bash
         run: |
-          mkdir -p "$HOME/.android"
-          mkdir -p "$HOME/.config/godot"
+          set -euxo pipefail
+          mkdir -p /tmp/godot-templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates/templates.tpz
+          unzip -q /tmp/godot-templates/templates.tpz -d /tmp/godot-templates/unpacked
+          cp /tmp/godot-templates/unpacked/templates/android_debug.apk "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"
+          cp /tmp/godot-templates/unpacked/templates/android_release.apk "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_release.apk"
+          echo "4.4.1.stable" > "$HOME/.local/share/godot/export_templates/4.4.1.stable/version.txt"
+
+      - name: Configure Android SDK and Java
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          JAVA_BIN="$(readlink -f "$(command -v java)")"
+          JAVA_HOME="$(dirname "$(dirname "$JAVA_BIN")")"
+          test -x "$JAVA_HOME/bin/java"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
@@ -28,12 +43,18 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          echo "Using Java at: $JAVA_HOME"
+
       - name: Import project
         run: godot --headless --editor --path . --import
+
       - name: Export APK
         run: |
+          set -euxo pipefail
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/PobegOtEgora3D.apk
+          test -s build/PobegOtEgora3D.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

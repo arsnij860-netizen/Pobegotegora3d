@@ -67,6 +67,7 @@ func _build_world() -> void:
     _add_item("Двигатель", Vector3(12,0.6,28), "snow_engine", Color(0.48,0.5,0.52))
     _add_item("Ключ снегоуборщика", Vector3(10,0.5,32), "snow_key", Color(1,0.82,0.12))
     _add_item("Ключ выхода", Vector3(0,0.5,18), "exit_key", Color(1,0.82,0.12))
+    _build_school_details()
 
 func _add_box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
     var body := StaticBody3D.new()
@@ -78,7 +79,11 @@ func _add_box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
     mesh.mesh = box
     var mat := StandardMaterial3D.new()
     mat.albedo_color = c
+    mat.roughness = 0.82
+    mat.metallic = 0.02
+    mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
     mesh.material_override = mat
+    mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     body.add_child(mesh)
     var shape := CollisionShape3D.new()
     var bshape := BoxShape3D.new()
@@ -150,33 +155,52 @@ func _build_player() -> void:
     var environment := Environment.new()
     environment.background_mode = Environment.BG_SKY
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color(0.48,0.5,0.55)
-    environment.ambient_light_energy = 0.65
+    environment.ambient_light_color = Color(0.52,0.55,0.62)
+    environment.ambient_light_energy = 0.72
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.tonemap_exposure = 1.05
+    environment.tonemap_white = 5.0
+    environment.ssao_enabled = true
+    environment.ssao_radius = 1.4
+    environment.ssao_intensity = 1.6
+    environment.ssil_enabled = true
+    environment.ssil_intensity = 0.55
+    environment.glow_enabled = true
+    environment.glow_intensity = 0.25
+    environment.fog_enabled = true
+    environment.fog_light_color = Color(0.55,0.59,0.65)
+    environment.fog_density = 0.004
     env.environment = environment
     add_child(env)
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-52,-32,0)
+    sun.light_energy = 1.15
+    sun.shadow_enabled = true
+    sun.directional_shadow_max_distance = 55.0
+    add_child(sun)
+    for lamp_pos in [Vector3(-12,3.7,-8),Vector3(0,3.7,-8),Vector3(12,3.7,-8),Vector3(-12,3.7,5),Vector3(4,3.7,5)]:
+        var lamp := OmniLight3D.new()
+        lamp.position = lamp_pos
+        lamp.light_color = Color(1.0,0.88,0.69)
+        lamp.light_energy = 0.8
+        lamp.omni_range = 9.0
+        lamp.shadow_enabled = true
+        add_child(lamp)
 
 func _build_enemy() -> void:
     enemy = Node3D.new()
     enemy.name = "Егор"
     enemy.position = Vector3(14,0.0,-17)
-    var body := MeshInstance3D.new()
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.48
-    capsule.height = 1.9
-    body.mesh = capsule
-    body.position.y = 0.95
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.55,0.12,0.1)
-    body.material_override = mat
-    enemy.add_child(body)
-    var head := MeshInstance3D.new()
-    var hm := SphereMesh.new()
-    hm.radius = 0.32
-    hm.height = 0.64
-    head.mesh = hm
-    head.position.y = 2.05
-    head.material_override = mat
-    enemy.add_child(head)
+    var shirt := _make_material(Color(0.18,0.24,0.32), 0.92)
+    var trousers := _make_material(Color(0.12,0.14,0.17), 0.95)
+    var skin := _make_material(Color(0.72,0.48,0.34), 0.88)
+    _add_capsule_part(enemy, Vector3(0,1.18,0), 0.43, 0.82, shirt)
+    _add_capsule_part(enemy, Vector3(-0.49,1.15,0), 0.13, 0.78, shirt)
+    _add_capsule_part(enemy, Vector3(0.49,1.15,0), 0.13, 0.78, shirt)
+    _add_capsule_part(enemy, Vector3(-0.2,0.43,0), 0.16, 0.78, trousers)
+    _add_capsule_part(enemy, Vector3(0.2,0.43,0), 0.16, 0.78, trousers)
+    _add_sphere_child(enemy, Vector3(0,2.0,0), 0.3, skin)
+    _add_sphere_child(enemy, Vector3(0,2.04,-0.23), 0.12, _make_material(Color(0.16,0.1,0.08), 0.8))
     add_child(enemy)
 
 func _build_ui() -> void:
@@ -421,3 +445,108 @@ func _finish(which: String) -> void:
     else:
         label.text = "КОНЦОВКА: СНЕГОУБОРЩИК\nДрузья запрыгнули в машину. Вы уезжаете в закат!"
 
+
+func _make_material(color: Color, rough: float = 0.8, metal: float = 0.0) -> StandardMaterial3D:
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = rough
+    mat.metallic = metal
+    return mat
+
+func _add_capsule_part(parent: Node3D, pos: Vector3, radius: float, height: float, mat: Material) -> void:
+    var part := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    part.mesh = mesh
+    part.position = pos
+    part.material_override = mat
+    parent.add_child(part)
+
+func _add_sphere_child(parent: Node3D, pos: Vector3, radius: float, mat: Material) -> void:
+    var part := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    part.mesh = mesh
+    part.position = pos
+    part.material_override = mat
+    parent.add_child(part)
+
+func _detail_box(n: String, p: Vector3, size: Vector3, color: Color, metal: float = 0.0) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    node.name = n
+    node.position = p
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    node.mesh = mesh
+    node.material_override = _make_material(color, 0.78, metal)
+    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    add_child(node)
+    return node
+
+func _build_school_details() -> void:
+    var wood := Color(0.42,0.25,0.14)
+    var wood_top := Color(0.58,0.39,0.24)
+    var steel := Color(0.28,0.31,0.34)
+    var glass := _make_material(Color(0.22,0.42,0.55,0.58), 0.18, 0.18)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    # Classroom desks, metal legs and chairs.
+    for row in range(3):
+        for col in range(3):
+            var x := -13.0 + float(col) * 4.0
+            var z := -15.0 + float(row) * 4.0
+            _detail_box("Столешница", Vector3(x,0.92,z), Vector3(2.1,0.14,1.05), wood_top)
+            for dx in [-0.85,0.85]:
+                for dz in [-0.36,0.36]:
+                    _detail_box("Ножка парты", Vector3(x+dx,0.44,z+dz), Vector3(0.09,0.88,0.09), steel, 0.55)
+            _detail_box("Сиденье стула", Vector3(x,0.48,z+1.05), Vector3(0.9,0.12,0.72), wood)
+            _detail_box("Спинка стула", Vector3(x,0.92,z+1.36), Vector3(0.9,0.82,0.1), wood)
+    # Lockers in the hallway with doors, vents and handles.
+    for i in range(7):
+        var x := -17.0 + float(i) * 2.0
+        _detail_box("Школьный шкафчик", Vector3(x,1.25,-1.0), Vector3(1.65,2.5,0.72), Color(0.22,0.32,0.36), 0.25)
+        _detail_box("Дверца шкафчика", Vector3(x,1.25,-0.61), Vector3(1.48,2.32,0.06), Color(0.32,0.43,0.47), 0.2)
+        _detail_box("Ручка шкафчика", Vector3(x+0.48,1.28,-0.54), Vector3(0.06,0.18,0.05), Color(0.76,0.72,0.58), 0.75)
+        for vent in range(3):
+            _detail_box("Вентиляция", Vector3(x,1.92+float(vent)*0.1,-0.535), Vector3(0.42,0.025,0.018), steel, 0.3)
+    # Windows with frames along the outer walls.
+    for i in range(5):
+        var z := -16.0 + float(i) * 7.0
+        _detail_box("Оконное стекло", Vector3(-20.72,2.55,z), Vector3(0.05,1.65,4.2), Color(0.22,0.39,0.52))
+        _detail_box("Подоконник", Vector3(-20.42,1.68,z), Vector3(0.55,0.12,4.5), Color(0.78,0.78,0.72))
+        for dz in [-2.15,2.15]:
+            _detail_box("Оконная рама", Vector3(-20.38,2.55,z+dz), Vector3(0.12,1.85,0.12), Color(0.83,0.84,0.81))
+        _detail_box("Перемычка окна", Vector3(-20.38,2.55,z), Vector3(0.12,0.09,4.3), Color(0.83,0.84,0.81))
+    # Gym floor markings and basketball hoops.
+    for x in [-14.0,-2.0]:
+        _detail_box("Линия площадки", Vector3(x,0.065,13), Vector3(0.07,0.018,7.2), Color(0.92,0.86,0.68))
+    _detail_box("Щит баскетбольный", Vector3(-8,3.15,8.0), Vector3(2.0,1.2,0.12), Color(0.82,0.85,0.83))
+    _detail_box("Кольцо", Vector3(-8,2.62,7.55), Vector3(0.85,0.06,0.08), Color(0.88,0.25,0.08), 0.4)
+    # Outdoor details: lamps, trees, benches and helicopter/snow machine silhouettes.
+    for x in [-18.0,18.0]:
+        _detail_box("Столб фонаря", Vector3(x,2.8,31), Vector3(0.16,5.6,0.16), steel, 0.65)
+        _detail_box("Фонарь", Vector3(x,5.7,31), Vector3(0.8,0.16,0.42), Color(1.0,0.85,0.55))
+    for x in [-17.0,17.0]:
+        var trunk := _detail_box("Ствол дерева", Vector3(x,1.1,38), Vector3(0.48,2.2,0.48), Color(0.28,0.18,0.1))
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = 1.45
+        crown_mesh.height = 2.9
+        crown.mesh = crown_mesh
+        crown.position = Vector3(x,3.0,38)
+        crown.material_override = _make_material(Color(0.12,0.28,0.16), 1.0)
+        add_child(crown)
+    _detail_box("Скамейка сиденье", Vector3(0,0.62,37), Vector3(3.0,0.16,0.65), wood)
+    _detail_box("Скамейка спинка", Vector3(0,1.05,37.28), Vector3(3.0,0.75,0.14), wood)
+    # Vehicle bodywork and rotor assembly make the escape objectives readable.
+    _detail_box("Корпус вертолёта", Vector3(-10,1.0,29), Vector3(3.8,1.45,2.0), Color(0.22,0.34,0.25), 0.22)
+    _detail_box("Кабина вертолёта", Vector3(-10,1.62,28.82), Vector3(1.55,0.72,1.65), Color(0.18,0.42,0.54), 0.2)
+    _detail_box("Хвост вертолёта", Vector3(-7.3,1.15,29), Vector3(2.0,0.32,0.38), Color(0.22,0.34,0.25))
+    _detail_box("Ротор", Vector3(-10,2.05,29), Vector3(6.2,0.08,0.24), Color(0.15,0.16,0.17), 0.4)
+    _detail_box("Корпус снегоуборщика", Vector3(10,0.85,29), Vector3(3.0,1.25,1.8), Color(0.72,0.34,0.08), 0.18)
+    _detail_box("Кабина снегоуборщика", Vector3(10,1.55,28.7), Vector3(1.35,0.72,1.3), Color(0.2,0.34,0.42), 0.2)
+    # School signage and doors.
+    _detail_box("Табличка КЛАСС", Vector3(6.72,2.8,-12), Vector3(0.08,0.55,2.3), Color(0.08,0.18,0.26))
+    _detail_box("Дверь спортзала", Vector3(-8,1.5,8.22), Vector3(2.1,3.0,0.12), Color(0.38,0.24,0.14))
+    _detail_box("Дверная ручка", Vector3(-7.2,1.55,8.1), Vector3(0.08,0.22,0.08), Color(0.82,0.72,0.48), 0.8)

@@ -281,7 +281,20 @@ func _build_enemy() -> void:
     _add_capsule_part(enemy, Vector3(-0.2,0.43,0), 0.16, 0.78, trousers)
     _add_capsule_part(enemy, Vector3(0.2,0.43,0), 0.16, 0.78, trousers)
     _add_sphere_child(enemy, Vector3(0,2.0,0), 0.3, skin)
-    _add_sphere_child(enemy, Vector3(0,2.04,-0.23), 0.12, _make_material(Color(0.16,0.1,0.08), 0.8))
+    # Hair cap, ears, eyes and nose give the pursuer a recognizable face.
+    _add_sphere_child(enemy, Vector3(0,2.19,0.015), 0.29, _make_material(Color(0.16,0.105,0.065), 0.96))
+    _add_sphere_child(enemy, Vector3(-0.3,2.0,0), 0.085, skin)
+    _add_sphere_child(enemy, Vector3(0.3,2.0,0), 0.085, skin)
+    var eye_white := _make_material(Color(0.94,0.92,0.85), 0.38)
+    var eye_dark := _make_material(Color(0.045,0.035,0.03), 0.22)
+    _add_sphere_child(enemy, Vector3(-0.115,2.045,-0.255), 0.052, eye_white)
+    _add_sphere_child(enemy, Vector3(0.115,2.045,-0.255), 0.052, eye_white)
+    _add_sphere_child(enemy, Vector3(-0.115,2.045,-0.298), 0.025, eye_dark)
+    _add_sphere_child(enemy, Vector3(0.115,2.045,-0.298), 0.025, eye_dark)
+    _add_sphere_child(enemy, Vector3(0,1.97,-0.29), 0.06, skin)
+    _add_sphere_child(enemy, Vector3(0,1.88,-0.275), 0.07, _make_material(Color(0.28,0.075,0.065), 0.7))
+    _add_capsule_part(enemy, Vector3(-0.2,0.12,-0.06), 0.17, 0.28, _make_material(Color(0.07,0.075,0.08), 0.94))
+    _add_capsule_part(enemy, Vector3(0.2,0.12,-0.06), 0.17, 0.28, _make_material(Color(0.07,0.075,0.08), 0.94))
     add_child(enemy)
 
 func _build_ui() -> void:

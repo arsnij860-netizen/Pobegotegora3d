@@ -37,11 +37,11 @@ jobs:
 
           SDKMANAGER="$(find /usr/lib/android-sdk -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | "$SDKMANAGER" --sdk_root=/usr/lib/android-sdk --licenses || true
+          "$SDKMANAGER" --sdk_root=/usr/lib/android-sdk --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
           mkdir -p "$HOME/.config/godot"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]

@@ -295,14 +295,19 @@ func _build_ui() -> void:
     prompt_label = Label.new()
     prompt_label.anchor_left = 0.25
     prompt_label.anchor_right = 0.75
-    prompt_label.anchor_top = 0.82
-    prompt_label.anchor_bottom = 0.9
+    prompt_label.anchor_top = 0.76
+    prompt_label.anchor_bottom = 0.86
     prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     prompt_label.add_theme_font_size_override("font_size",20)
     prompt_label.add_theme_color_override("font_color",Color.WHITE)
     layer.add_child(prompt_label)
     joystick = Control.new()
-    joystick.position = Vector2(24,480)
+    joystick.anchor_top = 1.0
+    joystick.anchor_bottom = 1.0
+    joystick.offset_left = 24
+    joystick.offset_right = 194
+    joystick.offset_top = -194
+    joystick.offset_bottom = -24
     joystick.size = Vector2(170,170)
     joystick.mouse_filter = Control.MOUSE_FILTER_STOP
     joystick.gui_input.connect(_on_joystick_input)
@@ -317,20 +322,24 @@ func _build_ui() -> void:
     interact_button.text = "ВЗЯТЬ / ДЕЙСТВИЕ"
     interact_button.anchor_left = 1
     interact_button.anchor_right = 1
-    interact_button.offset_left = -210
-    interact_button.offset_right = -20
-    interact_button.offset_top = -155
-    interact_button.offset_bottom = -95
+    interact_button.anchor_top = 1
+    interact_button.anchor_bottom = 1
+    interact_button.offset_left = -224
+    interact_button.offset_right = -24
+    interact_button.offset_top = -166
+    interact_button.offset_bottom = -104
     interact_button.pressed.connect(_interact)
     layer.add_child(interact_button)
     jump_button = Button.new()
     jump_button.text = "ПРЫЖОК"
     jump_button.anchor_left = 1
     jump_button.anchor_right = 1
-    jump_button.offset_left = -150
-    jump_button.offset_right = -20
-    jump_button.offset_top = -85
-    jump_button.offset_bottom = -25
+    jump_button.anchor_top = 1
+    jump_button.anchor_bottom = 1
+    jump_button.offset_left = -164
+    jump_button.offset_right = -24
+    jump_button.offset_top = -92
+    jump_button.offset_bottom = -30
     jump_button.pressed.connect(_jump)
     layer.add_child(jump_button)
     end_panel = Panel.new()

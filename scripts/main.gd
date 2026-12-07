@@ -39,14 +39,14 @@ func _ready() -> void:
         _message("Егор закончил считать! Он начал искать тебя!")
 
 func _build_world() -> void:
-    _add_box("Школьный пол", Vector3(0,-0.25,0), Vector3(42,0.5,46), Color(0.27,0.29,0.31))
-    _add_box("Потолок", Vector3(0,4.2,0), Vector3(42,0.3,46), Color(0.72,0.72,0.68))
-    _add_box("Левая стена", Vector3(-21,2,0), Vector3(0.4,4,46), Color(0.55,0.57,0.59))
+    _add_box("Школьный пол", Vector3(0,-0.25,0), Vector3(42,0.5,46), Color(0.58,0.55,0.48))
+    _add_box("Потолок", Vector3(0,4.2,0), Vector3(42,0.3,46), Color(0.91,0.9,0.85))
+    _add_box("Левая стена", Vector3(-21,2,0), Vector3(0.4,4,46), Color(0.78,0.76,0.69))
     _add_box("Правая стена", Vector3(21,2,0), Vector3(0.4,4,46), Color(0.55,0.57,0.59))
     _add_box("Задняя стена", Vector3(0,2,-23), Vector3(42,4,0.4), Color(0.55,0.57,0.59))
     _add_box("Передняя стена", Vector3(0,2,23), Vector3(42,4,0.4), Color(0.55,0.57,0.59))
     # Start classroom, corridor, gym and school yard are distinct zones.
-    _add_box("Перегородка класса", Vector3(7,2,-13), Vector3(0.35,4,20), Color(0.48,0.5,0.52))
+    _add_box("Перегородка класса", Vector3(7,2,-13), Vector3(0.35,4,20), Color(0.72,0.7,0.63))
     _add_box("Стена спортзала", Vector3(-8,2,8), Vector3(18,4,0.35), Color(0.48,0.5,0.52))
     _add_box("Выход во двор", Vector3(0,2,22.7), Vector3(5,4,0.3), Color(0.25,0.32,0.38))
     _add_box("Двор", Vector3(0,-0.55,31), Vector3(42,0.4,18), Color(0.22,0.28,0.22))
@@ -68,6 +68,7 @@ func _build_world() -> void:
     _add_item("Ключ снегоуборщика", Vector3(10,0.5,32), "snow_key", Color(1,0.82,0.12))
     _add_item("Ключ выхода", Vector3(0,0.5,18), "exit_key", Color(1,0.82,0.12))
     _build_school_details()
+    _build_wall_finishes()
     _build_car_model(Vector3(-5.0,0.0,37.0))
 
 func _add_box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
@@ -746,3 +747,52 @@ func _build_car_model(origin: Vector3) -> void:
         _detail_box("Автомобиль — задний фонарь", origin + Vector3(2.17,1.12,side), Vector3(0.06,0.24,0.38), Color(0.72,0.08,0.045), 0.1)
         _detail_box("Автомобиль — ручка двери", origin + Vector3(0.35,1.18,side*1.01), Vector3(0.32,0.055,0.035), chrome.albedo_color, 0.75)
     _detail_box("Автомобиль — номерной знак", origin + Vector3(-2.25,0.76,0), Vector3(0.025,0.13,0.48), Color(0.86,0.88,0.84), 0.2)
+
+
+func _build_wall_finishes() -> void:
+    # Warm, light wallpaper above painted lower wall panels.
+    var wallpaper := Color(0.88,0.84,0.73)
+    var wallpaper_light := Color(0.94,0.91,0.82)
+    var wainscot := Color(0.34,0.48,0.48)
+    var trim := Color(0.78,0.68,0.49)
+    var dark_trim := Color(0.25,0.34,0.35)
+    # Large interior wall surfaces, placed just in front of the structural walls.
+    _wall_finish_segment("Обои — левая стена", Vector3(-20.77,2.72,0), Vector3(0.035,2.5,45.2), wallpaper)
+    _wall_finish_segment("Обои — правая стена", Vector3(20.77,2.72,0), Vector3(0.035,2.5,45.2), wallpaper)
+    _wall_finish_segment("Обои — задняя стена", Vector3(0,2.72,-22.77), Vector3(41.2,2.5,0.035), wallpaper)
+    _wall_finish_segment("Обои — передняя стена", Vector3(0,2.72,22.77), Vector3(41.2,2.5,0.035), wallpaper)
+    _wall_finish_segment("Панели — левая стена", Vector3(-20.765,0.78,0), Vector3(0.045,1.48,45.2), wainscot)
+    _wall_finish_segment("Панели — правая стена", Vector3(20.765,0.78,0), Vector3(0.045,1.48,45.2), wainscot)
+    _wall_finish_segment("Панели — задняя стена", Vector3(0,0.78,-22.765), Vector3(41.2,1.48,0.045), wainscot)
+    _wall_finish_segment("Панели — передняя стена", Vector3(0,0.78,22.765), Vector3(41.2,1.48,0.045), wainscot)
+    # Wooden skirting and a thin dado rail divide the wallpaper from the panels.
+    _wall_finish_segment("Плинтус слева", Vector3(-20.70,0.12,0), Vector3(0.12,0.22,45.2), dark_trim)
+    _wall_finish_segment("Плинтус справа", Vector3(20.70,0.12,0), Vector3(0.12,0.22,45.2), dark_trim)
+    _wall_finish_segment("Плинтус сзади", Vector3(0,0.12,-22.70), Vector3(41.2,0.22,0.12), dark_trim)
+    _wall_finish_segment("Плинтус спереди", Vector3(0,0.12,22.70), Vector3(41.2,0.22,0.12), dark_trim)
+    _wall_finish_segment("Молдинг слева", Vector3(-20.69,1.56,0), Vector3(0.13,0.09,45.2), trim)
+    _wall_finish_segment("Молдинг справа", Vector3(20.69,1.56,0), Vector3(0.13,0.09,45.2), trim)
+    _wall_finish_segment("Молдинг сзади", Vector3(0,1.56,-22.69), Vector3(41.2,0.09,0.13), trim)
+    _wall_finish_segment("Молдинг спереди", Vector3(0,1.56,22.69), Vector3(41.2,0.09,0.13), trim)
+    # Subtle vertical wallpaper seams and small repeated decorative motifs.
+    for z in range(-20,21,3):
+        _wall_finish_segment("Шов обоев", Vector3(-20.735,2.72,float(z)), Vector3(0.012,2.34,0.018), wallpaper_light)
+        _wall_finish_segment("Шов обоев", Vector3(20.735,2.72,float(z)), Vector3(0.012,2.34,0.018), wallpaper_light)
+    for x in range(-18,19,3):
+        _wall_finish_segment("Шов обоев", Vector3(float(x),2.72,-22.735), Vector3(0.018,2.34,0.012), wallpaper_light)
+        _wall_finish_segment("Шов обоев", Vector3(float(x),2.72,22.735), Vector3(0.018,2.34,0.012), wallpaper_light)
+    # Soft cream tiles and dark grout lines in the school interior.
+    for x in range(-19,20,2):
+        _detail_box("Шов напольной плитки", Vector3(float(x),0.008,0), Vector3(0.018,0.012,44.0), Color(0.43,0.43,0.39))
+    for z in range(-21,22,2):
+        _detail_box("Шов напольной плитки", Vector3(0,0.009,float(z)), Vector3(40.0,0.012,0.018), Color(0.43,0.43,0.39))
+    # Accent colour on the gym wall and classroom partition.
+    _wall_finish_segment("Акцент спортзала", Vector3(-8,2.55,7.805), Vector3(17.5,2.8,0.025), Color(0.78,0.82,0.75))
+    _wall_finish_segment("Нижняя панель спортзала", Vector3(-8,0.78,7.79), Vector3(17.5,1.45,0.03), Color(0.22,0.38,0.43))
+    _wall_finish_segment("Акцент перегородки", Vector3(6.81,2.65,-13), Vector3(0.025,2.65,19.5), Color(0.86,0.82,0.72))
+    # Corridor colour band for visual separation.
+    _wall_finish_segment("Полоса коридора", Vector3(20.735,2.25,0), Vector3(0.018,0.18,43.5), Color(0.78,0.63,0.38))
+
+func _wall_finish_segment(n: String, p: Vector3, size: Vector3, color: Color) -> void:
+    var node := _detail_box(n, p, size, color, 0.0)
+    node.material_override.roughness = 0.92

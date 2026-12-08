@@ -105,11 +105,17 @@ func _build_school_expansion() -> void:
     _add_box("2 этаж — передняя наружная стена", Vector3(0,6.2,22.8), Vector3(42,4.0,0.4), wall)
     _add_box("Крыша школы", Vector3(0,8.35,0), Vector3(42,0.35,46), Color(0.36,0.39,0.4))
     # Upper floor classrooms on both sides of a long central corridor.
-    _add_box("Стена класса 201", Vector3(-3.8,6.2,-15), Vector3(0.25,4,13), wall)
-    _add_box("Стена класса 202", Vector3(3.8,6.2,-15), Vector3(0.25,4,13), wall)
-    _add_box("Задняя стена класса 201", Vector3(-11.5,6.2,-8.4), Vector3(15,4,0.25), wall)
-    _add_box("Задняя стена класса 202", Vector3(11.5,6.2,-8.4), Vector3(15,4,0.25), wall)
-    _add_box("Перегородка кабинетов второго этажа", Vector3(0,6.2,1.8), Vector3(41,4,0.25), wall)
+    # Door openings in both classroom walls connect rooms to the central hall.
+    for z in [-19.5,-10.5]:
+        _add_box("Стена класса 201", Vector3(-3.8,6.2,z), Vector3(0.25,4,5.0), wall)
+        _add_box("Стена класса 202", Vector3(3.8,6.2,z), Vector3(0.25,4,5.0), wall)
+    # Rear classroom walls have door gaps as well.
+    for x in [-15.0,-8.0]:
+        _add_box("Задняя стена класса 201", Vector3(x,6.2,-8.4), Vector3(6.0,4,0.25), wall)
+        _add_box("Задняя стена класса 202", Vector3(-x,6.2,-8.4), Vector3(6.0,4,0.25), wall)
+    # Leave the stair landing open between the upper corridor and the south wing.
+    _add_box("Перегородка второго этажа слева", Vector3(-13,6.2,1.8), Vector3(15,4,0.25), wall)
+    _add_box("Перегородка второго этажа справа", Vector3(13,6.2,1.8), Vector3(15,4,0.25), wall)
     # Leave a wide central opening for the stairs and the corridor connection.
     _add_box("Кабинет 203 — левая стена", Vector3(-10,6.2,10), Vector3(0.25,4,16), wall)
     _add_box("Кабинет 204 — правая стена", Vector3(10,6.2,10), Vector3(0.25,4,16), wall)

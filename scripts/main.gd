@@ -336,10 +336,10 @@ func _build_snowy_street() -> void:
     # Low-rise brick buildings and small houses on the opposite side.
     _street_building("Кирпичное здание напротив",Vector3(-27,0,88),Vector3(25,9,13),brick,dark_roof)
     _street_building("Длинный учебный корпус",Vector3(5,0,91),Vector3(34,8,12),pale_brick,Color(0.12,0.29,0.31))
-    _street_building("Небольшой дом",Vector3(39,0,88),Vector3(15,7,13),Color(0.76,0.82,0.84),Color(0.12,0.18,0.25))
+    _street_building("Небольшой дом",Vector3(64,0,98),Vector3(15,7,13),Color(0.76,0.82,0.84),Color(0.12,0.18,0.25))
     _street_building("Дом с зелёным фасадом",Vector3(-49,0,88),Vector3(15,7,13),Color(0.31,0.55,0.39),Color(0.18,0.25,0.24))
     # Snow-covered roofs and banks along the building fronts.
-    for x in [-27,5,39,-49]:
+    for x in [-27,5,64,-49]:
         _add_box("Снег на крыше здания",Vector3(x,9.25,88),Vector3(16,0.22,10),snow)
     # Windows, entrance doors, fence segments and bare winter trees.
     for x in [-36,-29,-22,-15,-5,2,9,16,35,42,-55,-48]:
@@ -1314,6 +1314,7 @@ func _interact() -> void:
     match id:
         "key_class":
             _pickup(interact_target,id)
+            _consume_inventory_item("key_class")
             if is_instance_valid(class_door_barrier):
                 class_door_barrier.queue_free()
             mission_step = 1
@@ -1331,6 +1332,7 @@ func _interact() -> void:
                 _message("Сначала разгадай загадку на компьютере.")
                 return
             _pickup(interact_target,id)
+            _consume_inventory_item("key_cabinet")
             mission_step = 3
             _message("Шкафчик открыт кодом 2415. Инструмент найден!")
         "scissors":
@@ -1342,6 +1344,7 @@ func _interact() -> void:
                 _message("Нужен инструмент из шкафчика №2415.")
                 return
             ball_cut = true
+            _consume_inventory_item("scissors")
             interact_target.visible = false
             interact_target.set_meta("taken",true)
             if is_instance_valid(gym_key_item):
@@ -1378,6 +1381,7 @@ func _interact() -> void:
                 return
             _pickup(interact_target,id)
             door_out_open = true
+            _consume_inventory_item("exit_key")
             if is_instance_valid(yard_door_barrier):
                 yard_door_barrier.queue_free()
             mission_step = 8
@@ -1418,6 +1422,14 @@ func _interact() -> void:
     _update_status()
 
 
+func _consume_inventory_item(item_id: String) -> void:
+    inventory.erase(item_id)
+    for i in range(inventory_slots.size()):
+        if inventory_slots[i] == item_id:
+            inventory_slots[i] = ""
+    _refresh_inventory_ui()
+
+
 func _activate_switch(switch_item: Node3D) -> void:
     if switch_item.get_meta("taken",false):
         _message("Этот выключатель уже включён.")
@@ -1430,6 +1442,7 @@ func _activate_switch(switch_item: Node3D) -> void:
         power_on = true
         if inventory.has("charger"):
             phone_charged = true
+            _consume_inventory_item("charger")
         _message("Электричество восстановлено! Телефон можно зарядить.")
 
 

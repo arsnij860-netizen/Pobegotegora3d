@@ -243,7 +243,7 @@ func _build_player() -> void:
     var env := WorldEnvironment.new()
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
-    environment.background_color = Color(0.38, 0.57, 0.7)
+    environment.background_color = Color(0.10, 0.11, 0.12)
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.52,0.55,0.62)
     environment.ambient_light_energy = 0.72
@@ -862,7 +862,7 @@ func _build_vase_model(origin: Vector3) -> void:
     var glaze := _make_material(Color(0.28,0.67,0.79), 0.18, 0.08)
     var base := _detail_cylinder("Ваза — основание", origin + Vector3(0,0.08,0), 0.28, 0.16, Color(0.08,0.29,0.43))
     base.scale.x = 1.0
-    var foot := _detail_cylinder("Ваза — ножка", origin + Vector3(0,0.2,0), 0.17, 0.16, ceramic)
+    var foot := _detail_cylinder("Ваза — ножка", origin + Vector3(0,0.2,0), 0.17, 0.16, ceramic.albedo_color)
     var body := MeshInstance3D.new()
     body.name = "Ваза — округлый корпус"
     body.position = origin + Vector3(0,0.57,0)
@@ -874,7 +874,7 @@ func _build_vase_model(origin: Vector3) -> void:
     body.material_override = ceramic
     body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     add_child(body)
-    _detail_cylinder("Ваза — горлышко", origin + Vector3(0,1.04,0), 0.19, 0.27, glaze)
+    _detail_cylinder("Ваза — горлышко", origin + Vector3(0,1.04,0), 0.19, 0.27, glaze.albedo_color)
     _detail_torus("Ваза — золотистый ободок", origin + Vector3(0,1.18,0), 0.16, 0.205, Color(0.78,0.61,0.27), 0.68)
     _detail_torus("Ваза — декоративная полоса", origin + Vector3(0,0.55,0), 0.37, 0.395, Color(0.72,0.56,0.25), 0.58)
     _detail_cylinder("Ваза — внутреннее отверстие", origin + Vector3(0,1.045,0), 0.145, 0.018, Color(0.025,0.045,0.06))

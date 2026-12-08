@@ -490,10 +490,27 @@ func _build_ui() -> void:
     end_label.text = "ПОБЕГ УДАЛСЯ!"
     end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     end_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    end_label.add_theme_font_size_override("font_size", 26)
+    end_label.add_theme_font_size_override("font_size", 24)
     end_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
-    end_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    end_label.anchor_left = 0.06
+    end_label.anchor_right = 0.94
+    end_label.anchor_top = 0.04
+    end_label.anchor_bottom = 0.68
+    end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    end_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     end_panel.add_child(end_label)
+
+    var retry_button := Button.new()
+    retry_button.name = "RetryButton"
+    retry_button.text = "ПОПРОБОВАТЬ СНОВА"
+    retry_button.anchor_left = 0.16
+    retry_button.anchor_right = 0.84
+    retry_button.anchor_top = 0.74
+    retry_button.anchor_bottom = 0.94
+    retry_button.add_theme_font_size_override("font_size", 20)
+    retry_button.focus_mode = Control.FOCUS_NONE
+    retry_button.pressed.connect(_restart_game)
+    end_panel.add_child(retry_button)
     _refresh_inventory_ui()
 
 func _ui_style(bg: Color, border_color: Color, radius: int) -> StyleBoxFlat:
@@ -867,6 +884,9 @@ func _mark(id: String) -> String:
 func _message(t: String) -> void:
     if status_label:
         status_label.text = t
+
+func _restart_game() -> void:
+    get_tree().reload_current_scene()
 
 func _caught() -> void:
     game_over = true

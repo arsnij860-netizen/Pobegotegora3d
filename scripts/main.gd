@@ -119,11 +119,15 @@ func _build_school_expansion() -> void:
     # Enclosed classrooms flank a continuous central corridor.
     for wall_x in [-3.8,3.8]:
         var cursor := -22.6
-        var first_len := 6.35
-        _add_box("Стена класса — северный участок",Vector3(wall_x,6.2,cursor+first_len*0.5),Vector3(0.25,4.0,first_len),wall)
-        var second_start := -13.75
-        var second_len := 24.0-second_start
-        _add_box("Стена класса — средний участок",Vector3(wall_x,6.2,second_start+second_len*0.5),Vector3(0.25,4.0,second_len),wall)
+        for gap_center in [-15.0,12.0]:
+            var gap_start := gap_center-1.25
+            var segment_length := gap_start-cursor
+            if segment_length > 0.1:
+                _add_box("Стена класса — сплошной участок",Vector3(wall_x,6.2,cursor+segment_length*0.5),Vector3(0.25,4.0,segment_length),wall)
+            cursor = gap_center+1.25
+        var tail_length := 22.6-cursor
+        if tail_length > 0.1:
+            _add_box("Стена класса — южный участок",Vector3(wall_x,6.2,cursor+tail_length*0.5),Vector3(0.25,4.0,tail_length),wall)
     # Rear walls close the rooms while leaving the central corridor open.
     _add_box("Задняя стена класса 201",Vector3(-12.2,6.2,-8.4),Vector3(16.0,4.0,0.25),wall)
     _add_box("Задняя стена класса 202",Vector3(12.2,6.2,-8.4),Vector3(16.0,4.0,0.25),wall)
@@ -202,8 +206,7 @@ func _build_school_expansion() -> void:
         for col in range(3):
             var x := 5.0 + float(col)*4.0
             var z := -3.0 + float(row)*3.0
-            _detail_box("Стол — кабинет физики", Vector3(x,0.95,z), Vector3(1.8,0.14,0.9), Color(0.56,0.38,0.22))
-            _detail_box("Стул — кабинет физики", Vector3(x,0.52,z+0.7), Vector3(0.8,0.12,0.7), Color(0.35,0.22,0.14))
+            _build_school_desk("Парта — кабинет физики",x,z,0.0)
 
 func _build_first_floor_reference() -> void:
     # First-floor entrance and coatroom, based on the user's school photos.
@@ -214,18 +217,18 @@ func _build_first_floor_reference() -> void:
     var steel := Color(0.48,0.51,0.52)
     var glass := Color(0.43,0.63,0.72)
     # Reception counter on the right side of the entrance corridor.
-    _detail_box("Приёмная — деревянная стойка",Vector3(14.8,0.72,7.8),Vector3(5.2,1.44,1.05),wood)
-    _detail_box("Приёмная — столешница",Vector3(14.8,1.48,7.8),Vector3(5.35,0.12,1.12),wood_light)
-    _detail_box("Приёмная — боковая панель",Vector3(12.18,0.72,7.8),Vector3(0.12,1.35,0.98),wood_light)
+    _solid_detail_box("Приёмная — деревянная стойка",Vector3(14.8,0.72,7.8),Vector3(5.2,1.44,1.05),wood)
+    _solid_detail_box("Приёмная — столешница",Vector3(14.8,1.48,7.8),Vector3(5.35,0.12,1.12),wood_light)
+    _solid_detail_box("Приёмная — боковая панель",Vector3(12.18,0.72,7.8),Vector3(0.12,1.35,0.98),wood_light)
     _detail_box("Табличка ПРИЁМНАЯ",Vector3(14.8,2.7,7.1),Vector3(1.7,0.48,0.06),Color(0.72,0.62,0.36))
     # Coatroom: two rows of freestanding wooden rails with metal supports.
     for row in range(2):
         var z := -1.5 + float(row)*3.0
         for x in [-12.0,-7.0,-2.0]:
-            _detail_box("Гардероб — верхняя деревянная рейка",Vector3(x,2.55,z),Vector3(4.0,0.18,0.42),wood_light)
-            _detail_box("Гардероб — нижняя деревянная рейка",Vector3(x,1.0,z),Vector3(4.0,0.16,0.42),wood_light)
+            _solid_detail_box("Гардероб — верхняя деревянная рейка",Vector3(x,2.55,z),Vector3(4.0,0.18,0.42),wood_light)
+            _solid_detail_box("Гардероб — нижняя деревянная рейка",Vector3(x,1.0,z),Vector3(4.0,0.16,0.42),wood_light)
             for dx in [-1.7,1.7]:
-                _detail_box("Гардероб — металлическая стойка",Vector3(x+dx,1.78,z),Vector3(0.12,3.35,0.12),dark_metal)
+                _solid_detail_box("Гардероб — металлическая стойка",Vector3(x+dx,1.78,z),Vector3(0.12,3.35,0.12),dark_metal)
             for hook in range(7):
                 var hx: float = x-1.5+float(hook)*0.5
                 _detail_box("Крючок гардероба",Vector3(hx,2.36,z-0.25),Vector3(0.06,0.22,0.12),steel,0.65)
@@ -233,13 +236,13 @@ func _build_first_floor_reference() -> void:
         # Wooden cubbies for shoes and school bags along the wall.
     for i in range(8):
         var x := -19.0 + float(i)*1.0
-        _detail_box("Гардероб — нижняя ячейка",Vector3(x,0.55,5.6),Vector3(0.92,1.05,0.82),wood)
-        _detail_box("Гардероб — полка",Vector3(x,1.12,5.15),Vector3(0.94,0.08,0.9),wood_light)
+        _solid_detail_box("Гардероб — нижняя ячейка",Vector3(x,0.55,5.6),Vector3(0.92,1.05,0.82),wood)
+        _solid_detail_box("Гардероб — полка",Vector3(x,1.12,5.15),Vector3(0.94,0.08,0.9),wood_light)
     # Benches for changing shoes.
     for x in [-17.0,-11.0]:
-        _detail_box("Гардероб — лавка сиденье",Vector3(x,0.62,8.0),Vector3(3.2,0.16,0.65),wood)
+        _solid_detail_box("Гардероб — лавка сиденье",Vector3(x,0.62,8.0),Vector3(3.2,0.16,0.65),wood)
         for dx in [-1.35,1.35]:
-            _detail_box("Гардероб — ножка лавки",Vector3(x+dx,0.3,8.0),Vector3(0.12,0.58,0.12),dark_metal,0.45)
+            _solid_detail_box("Гардероб — ножка лавки",Vector3(x+dx,0.3,8.0),Vector3(0.12,0.58,0.12),dark_metal,0.45)
     # Reception and corridor doors with dark frames and handles.
     for i in range(3):
         var x := 3.0+float(i)*5.0
@@ -493,16 +496,15 @@ func _build_enemy() -> void:
     enemy.floor_snap_length = 0.55
     enemy.floor_max_angle = deg_to_rad(48.0)
     enemy_patrol_points = [
-        Vector3(19.2,4.45,-20.5),Vector3(19.2,4.45,-9.5),
-        Vector3(5.2,4.45,-9.5),Vector3(5.2,4.45,-15.0),
-        Vector3(0.0,4.45,-15.0),Vector3(0.0,4.45,-5.0),
-        Vector3(0.0,4.45,0.0),Vector3(-2.5,4.45,3.8),
-        Vector3(2.0,2.4,3.8),Vector3(6.5,0.45,3.8),
-        Vector3(6.5,0.45,10.5),Vector3(12.0,0.45,10.5),
-        Vector3(12.0,0.45,17.0),Vector3(6.5,0.45,17.0),
-        Vector3(6.5,0.45,10.5),Vector3(6.5,0.45,3.8),
-        Vector3(2.0,2.4,3.8),Vector3(-2.5,4.45,3.8),
-        Vector3(0.0,4.45,0.0),Vector3(0.0,4.45,-5.0)
+        Vector3(19.2,4.45,-20.5),Vector3(5.2,4.45,-20.5),
+        Vector3(5.2,4.45,-15.0),Vector3(0.0,4.45,-15.0),
+        Vector3(0.0,4.45,-5.0),Vector3(0.0,4.45,0.0),
+        Vector3(-2.5,4.45,3.8),Vector3(2.0,2.4,3.8),
+        Vector3(6.5,0.45,3.8),Vector3(6.5,0.45,10.5),
+        Vector3(12.0,0.45,10.5),Vector3(12.0,0.45,17.0),
+        Vector3(6.5,0.45,17.0),Vector3(6.5,0.45,10.5),
+        Vector3(6.5,0.45,3.8),Vector3(2.0,2.4,3.8),
+        Vector3(-2.5,4.45,3.8),Vector3(0.0,4.45,0.0)
     ]
 
 func _build_ui() -> void:

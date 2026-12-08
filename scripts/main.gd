@@ -14,6 +14,7 @@ var enemy_last_seen := Vector3.ZERO
 var enemy_alerted := false
 var yard_door_barrier: StaticBody3D
 var boards_barrier: StaticBody3D
+var class_door_barrier: StaticBody3D
 var menu_layer: CanvasLayer
 var sprint_button: Button
 var roof_unlocked := false
@@ -115,6 +116,10 @@ func _build_school_expansion() -> void:
     for z in [-19.5,-10.5]:
         _add_box("Стена класса 201", Vector3(-3.8,6.2,z), Vector3(0.25,4,5.0), wall)
         _add_box("Стена класса 202", Vector3(3.8,6.2,z), Vector3(0.25,4,5.0), wall)
+    # The only passage from the starting classroom is blocked by a real locked door.
+    class_door_barrier = _add_box("Запертая дверь стартового класса", Vector3(3.8,6.2,-15.0), Vector3(0.22,3.55,3.85), Color(0.34,0.20,0.12))
+    _detail_box("Окошко двери класса", Vector3(3.66,6.75,-15.0), Vector3(0.04,0.9,1.05), Color(0.22,0.39,0.49),0.15)
+    _detail_box("Ручка двери класса", Vector3(3.62,6.15,-16.35), Vector3(0.08,0.16,0.12), Color(0.78,0.66,0.38),0.7)
     # Rear classroom walls have door gaps as well.
     for x in [-15.0,-8.0]:
         _add_box("Задняя стена класса 201", Vector3(x,6.2,-8.4), Vector3(6.0,4,0.25), wall)
@@ -998,6 +1003,9 @@ func _interact() -> void:
         _pickup(interact_target,id)
     elif id == "key_class":
         _pickup(interact_target,id)
+        if is_instance_valid(class_door_barrier):
+            class_door_barrier.queue_free()
+        _message("Ключ подошёл! Дверь стартового класса открыта.")
     else:
         _pickup(interact_target,id)
     if id == "scissors":

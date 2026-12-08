@@ -197,8 +197,9 @@ func _configure_campaign_items() -> void:
     _add_item("Автобусная остановка",Vector3(61.0,0.6,66.0),"bus_stop",Color(0.25,0.55,0.72))
     _add_item("Тупик между гаражами",Vector3(-61.0,0.5,90.0),"dead_end",Color(0.55,0.18,0.15))
     _add_item("Шкафчик для укрытия",Vector3(-17.0,4.55,-2.0),"hiding_spot",Color(0.18,0.32,0.38))
-    var secret_positions := [Vector3(7.5,4.55,-19.0),Vector3(-17.0,4.65,-4.0),Vector3(15.0,4.65,14.0),Vector3(-15.0,0.55,15.0),Vector3(17.0,0.55,-5.0),Vector3(42.0,0.55,86.0),Vector3(62.0,0.55,70.0)]
-    for i in range(secret_positions.size()):
+    var secret_positions := [Vector3(7.5,4.55,-19.0),Vector3(-17.0,4.65,-4.0),Vector3(15.0,4.65,14.0),Vector3(-15.0,0.55,15.0),Vector3(17.0,0.55,-5.0),Vector3(42.0,0.55,86.0),Vector3(62.0,0.55,70.0),Vector3(-15.0,4.55,11.0),Vector3(12.0,0.55,-4.0),Vector3(16.0,4.55,-18.0),Vector3(44.0,0.55,86.0),Vector3(59.0,0.55,70.0)]
+    secret_positions.shuffle()
+    for i in range(7):
         _add_item("Секрет %d" % (i+1),secret_positions[i],"secret_%d" % (i+1),Color(0.92,0.62,0.2))
 
 
@@ -1721,6 +1722,11 @@ func _save_checkpoint() -> void:
     var save := ConfigFile.new()
     save.set_value("game","mission_step",mission_step)
     save.set_value("game","inventory",inventory.keys())
+    var taken_items: Array[String] = []
+    for item in world_items:
+        if is_instance_valid(item) and item.get_meta("taken",false):
+            taken_items.append(str(item.get_meta("item_id","")))
+    save.set_value("game","taken_items",taken_items)
     save.set_value("game","secrets",found_secret_ids)
     save.set_value("game","player_position",player.global_position)
     save.set_value("game","enemy_position",enemy.global_position)
@@ -1748,6 +1754,7 @@ func _continue_game() -> void:
     inventory.clear()
     inventory_slots = ["", "", "", "", ""]
     var saved_items: Array = save.get_value("game","inventory",[])
+    var saved_taken: Array = save.get_value("game","taken_items",[])
     for item_index in range(mini(saved_items.size(),inventory_slots.size())):
         var item_id := str(saved_items[item_index])
         inventory[item_id] = true
@@ -1760,7 +1767,7 @@ func _continue_game() -> void:
         if not is_instance_valid(item):
             continue
         var item_id := str(item.get_meta("item_id",""))
-        if inventory.has(item_id) or found_secret_ids.has(item_id):
+        if inventory.has(item_id) or found_secret_ids.has(item_id) or saved_taken.has(item_id):
             item.visible = false
             item.set_meta("taken",true)
     computer_solved = bool(save.get_value("game","computer_solved",false))

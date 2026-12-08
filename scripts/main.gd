@@ -596,7 +596,10 @@ func _process(_delta: float) -> void:
     if not game_started or game_over:
         return
     _update_target()
-    prompt_label.text = current_hint
+    if enemy_active and enemy_alerted and not _enemy_can_see_player():
+        prompt_label.text = "Егор: «Где же ты? Если найду — тебе конец!»"
+    else:
+        prompt_label.text = current_hint
     _update_status()
 
 func _physics_process(delta: float) -> void:
@@ -731,7 +734,7 @@ func _start_offline() -> void:
 func _update_target() -> void:
     interact_target = null
     current_hint = "Найди ключ от класса. Подсказка: WASD / джойстик, свайп — обзор."
-    var best := 2.6
+    var best := 3.4
     for item in world_items:
         if not is_instance_valid(item) or item.get_meta("taken", false):
             continue

@@ -1295,101 +1295,132 @@ func _interact() -> void:
     if game_over or not game_started:
         return
     if interact_target == null:
-        if player.global_position.distance_to(Vector3(0,0,22)) < 3.2:
-            if inventory.has("heli_blades") and inventory.has("heli_key"):
-                _finish("helicopter")
-            elif inventory.has("snow_wheels") and inventory.has("snow_engine") and inventory.has("snow_key"):
-                _finish("snow")
-            else:
-                _message("Собери детали вертолёта или снегоуборщика!")
+        if player.global_position.distance_to(Vector3(61,0,66)) < 4.5 and phone_called:
+            _finish("bus")
+        elif player.global_position.distance_to(Vector3(61,0,66)) < 4.5:
+            _message("Сначала позвони знакомому с заряженного телефона!")
         return
-    var id: String = interact_target.get_meta("item_id")
-    if id == "boards":
-        if not inventory.has("crowbar"):
-            _message("Доски прибиты. Найди лом в школьном шкафчике!")
-            return
-        if is_instance_valid(boards_barrier):
-            boards_barrier.queue_free()
-        interact_target.queue_free()
-        world_items.erase(interact_target)
-        _message("Ты сломал доски ломом! Проход в комнату открыт.")
-        return
-    if id == "basketball":
-        if not inventory.has("scissors"):
-            _message("Для мяча нужны ножницы из учительского стола!")
-            return
-        ball_cut = true
-        interact_target.visible = false
-        interact_target.set_meta("taken",true)
-        if is_instance_valid(gym_key_item):
-            gym_key_item.visible = true
-            gym_key_item.set_meta("taken",false)
-        _message("Мяч разрезан! Внутри оказался ключ спортзала — забери его.")
-        return
-    if id == "key_bush":
+    var id: String = str(interact_target.get_meta("item_id",""))
+    if id.begins_with("secret_"):
         _pickup(interact_target,id)
-        roof_unlocked = true
-        _message("Ключ в кустах найден! Доступ на крышу открыт.")
+        secrets_found = mini(secrets_found+1,7)
+        _message("Секрет найден! Всего: %d/7" % secrets_found)
         return
-    if id == "key_roof":
-        if not roof_unlocked:
-            _message("Сначала найди ключ в кустах возле снегоуборщика!")
-            return
-        _pickup(interact_target,id)
-        return
-    if id == "heli_blades" or id == "heli_key":
-        if not inventory.has("key_roof"):
-            _message("Для вертолёта нужен ключ с крыши!")
-            return
-        _pickup(interact_target,id)
-        return
-    if id == "key_vase":
-        if not inventory.has("key_class"):
-            _message("Сначала нужен ключ от класса!")
-            return
-        if not vase_dropped:
-            vase_dropped = true
-            interact_target.global_position = Vector3(16,4.85,-16.9)
-            enemy_active = true
-            enemy_alerted = true
-            enemy_last_seen = player.global_position
-            enemy_speed = 4.4
-            _message("ЗВОН! Егор услышал шум и идёт проверять!")
-        elif not inventory.has("key_vase"):
+    match id:
+        "key_class":
             _pickup(interact_target,id)
-    elif id == "key_gym":
-        if not inventory.has("key_vase"):
-            _message("Дверь спортзала заперта. Нужен ключ из вазы.")
-            return
-        if not ball_cut:
-            _message("В спортзале мяч. Найди ножницы в учительском столе!")
-            return
-        _pickup(interact_target,id)
-    elif id == "exit_key":
-        if not inventory.has("key_gym"):
-            _message("Последний ключ ещё не найден.")
-            return
-        _pickup(interact_target,id)
-        door_out_open = true
-        if is_instance_valid(yard_door_barrier):
-            yard_door_barrier.queue_free()
-        _message("Ключ комнаты подошёл! Дверь во двор открыта!")
-    elif id == "scissors":
-        _pickup(interact_target,id)
-    elif id == "heli_blades" or id == "heli_key" or id == "snow_wheels" or id == "snow_engine" or id == "snow_key":
-        if not inventory.has("exit_key"):
-            _message("Сначала выберись из школы!")
-            return
-        _pickup(interact_target,id)
-    elif id == "key_class":
-        _pickup(interact_target,id)
-        if is_instance_valid(class_door_barrier):
-            class_door_barrier.queue_free()
-        _message("Ключ подошёл! Дверь стартового класса открыта.")
-    else:
-        _pickup(interact_target,id)
-    if id == "scissors":
-        _message("Ножницы найдены. Подойди к мячу и нажми «ДЕЙСТВИЕ».")
+            if is_instance_valid(class_door_barrier):
+                class_door_barrier.queue_free()
+            mission_step = 1
+            _message("Ключ подошёл. Дверь кабинета №21 открыта. Найди компьютерный кабинет №24.")
+        "computer_terminal":
+            if not inventory.has("key_class"):
+                _message("Компьютерный кабинет закрыт. Нужен ключ №1.")
+                return
+            _message("Загадка: «Я показываю время, но не умею говорить. Что я?» Ответ — ЧАСЫ. Код шкафчика: 2415.")
+            computer_solved = true
+            mission_step = 2
+            _set_campaign_item_visible("key_cabinet",true)
+        "key_cabinet":
+            if not computer_solved:
+                _message("Сначала разгадай загадку на компьютере.")
+                return
+            _pickup(interact_target,id)
+            mission_step = 3
+            _message("Шкафчик открыт кодом 2415. Инструмент найден!")
+        "scissors":
+            _pickup(interact_target,id)
+            mission_step = 3
+            _message("Инструмент найден. Иди в спортзал и осмотри баскетбольный мяч.")
+        "basketball":
+            if not inventory.has("scissors"):
+                _message("Нужен инструмент из шкафчика №2415.")
+                return
+            ball_cut = true
+            interact_target.visible = false
+            interact_target.set_meta("taken",true)
+            if is_instance_valid(gym_key_item):
+                gym_key_item.visible = true
+                gym_key_item.set_meta("taken",false)
+            mission_step = 4
+            _message("Внутри мяча спрятан ключ! Забери его.")
+        "key_gym":
+            _pickup(interact_target,id)
+            mission_step = 4
+            _message("Ключ из мяча найден. Проверь столовую — там батарейка.")
+        "battery":
+            _pickup(interact_target,id)
+            mission_step = 5
+            _message("Батарейка найдена. Теперь найди отвёртку в кабинете труда.")
+        "screwdriver":
+            _pickup(interact_target,id)
+            mission_step = 6
+            _message("Отвёртка найдена. Найди подсобку за спортзалом.")
+        "storeroom_door":
+            if not inventory.has("battery") or not inventory.has("key_gym"):
+                _message("Электронному замку нужна батарейка, а двери — ключ из мяча.")
+                return
+            if not inventory.has("screwdriver"):
+                _message("Замок закручен. Нужна отвёртка из кабинета труда.")
+                return
+            storeroom_open = true
+            _set_campaign_item_visible("exit_key",true)
+            _message("Подсобка открыта! Внутри лежит ключ запасного выхода.")
+            mission_step = 7
+        "exit_key":
+            if not storeroom_open:
+                _message("Ключ запасного выхода находится в подсобке.")
+                return
+            _pickup(interact_target,id)
+            door_out_open = true
+            if is_instance_valid(yard_door_barrier):
+                yard_door_barrier.queue_free()
+            mission_step = 8
+            _message("Запасная дверь открыта! Беги на улицу!")
+        "phone":
+            if not phone_charged:
+                _message("Телефон разряжен. Найди зарядку в гараже и включи электричество.")
+                return
+            if not phone_called:
+                phone_called = true
+                mission_step = 12
+                _message("— Алло, помоги! Я за школой, меня преследует Егор!\\n— Беги к старой автобусной остановке!")
+            else:
+                _message("Знакомый ждёт тебя у остановки. Скорее туда!")
+        "charger":
+            _pickup(interact_target,id)
+            mission_step = 11
+            if power_on:
+                phone_charged = true
+                _message("Зарядка подключена. Телефон включился!")
+            else:
+                _message("Зарядка найдена. Найди щит и включи три выключателя.")
+        "switch_panel":
+            switches_activated += 1
+            _message("Переключатели включены: %d/3" % mini(switches_activated,3))
+            if switches_activated >= 3:
+                power_on = true
+                if inventory.has("charger"):
+                    phone_charged = true
+                _message("Электричество восстановлено! Телефон можно зарядить.")
+        "bus_stop":
+            if phone_called:
+                _finish("bus")
+            else:
+                _message("Сначала позвони знакомому с заряженного телефона!")
+        "dead_end":
+            _finish("bad")
+        _:
+            _pickup(interact_target,id)
+    _update_status()
+
+
+func _set_campaign_item_visible(item_id: String, is_visible: bool) -> void:
+    for item in world_items:
+        if is_instance_valid(item) and str(item.get_meta("item_id","")) == item_id:
+            item.visible = is_visible
+            item.set_meta("taken",not is_visible)
+
 
 func _find_item(n: String) -> Node3D:
     for node in get_children():

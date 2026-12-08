@@ -67,6 +67,7 @@ var phone_charged := false
 var phone_called := false
 var switches_activated := 0
 var secrets_found := 0
+var found_secret_ids: Array[String] = []
 var game_start_ticks := 0
 var mission_names := [
     "Найди ключ от кабинета №21",
@@ -1286,7 +1287,8 @@ func _show_main_menu() -> void:
     menu_layer.add_child(play)
     var continue_button := Button.new()
     continue_button.text = "ПРОДОЛЖИТЬ — НЕТ СОХРАНЕНИЯ"
-    continue_button.disabled = true
+    continue_button.disabled = not FileAccess.file_exists("user://checkpoint.cfg")
+    continue_button.pressed.connect(_continue_game)
     continue_button.anchor_left = 0.3
     continue_button.anchor_right = 0.7
     continue_button.anchor_top = 0.51
@@ -1373,6 +1375,12 @@ func _show_mode_menu() -> void:
     menu_layer.add_child(network)
 
 func _start_offline() -> void:
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://checkpoint.cfg"))
+    mission_step = 0
+    inventory.clear()
+    inventory_slots = ["", "", "", "", ""]
+    secrets_found = 0
+    found_secret_ids.clear()
     menu_layer.queue_free()
     game_started = true
     enemy_active = true
@@ -1422,7 +1430,9 @@ func _interact() -> void:
     if id.begins_with("secret_"):
         interact_target.visible = false
         interact_target.set_meta("taken",true)
-        secrets_found = mini(secrets_found+1,7)
+        if not found_secret_ids.has(id):
+            found_secret_ids.append(id)
+        secrets_found = mini(found_secret_ids.size(),7)
         _message("Секрет найден! Всего: %d/7" % secrets_found)
         return
     match id:
@@ -1646,6 +1656,84 @@ func _message(t: String) -> void:
     interaction_message_timer = 3.0
     if is_instance_valid(prompt_label):
         prompt_label.text = t
+    if game_started and is_instance_valid(player):
+        _save_checkpoint()
+
+func _save_checkpoint() -> void:
+    var save := ConfigFile.new()
+    save.set_value("game","mission_step",mission_step)
+    save.set_value("game","inventory",inventory.keys())
+    save.set_value("game","secrets",found_secret_ids)
+    save.set_value("game","player_position",player.global_position)
+    save.set_value("game","enemy_position",enemy.global_position)
+    save.set_value("game","enemy_alerted",enemy_alerted)
+    save.set_value("game","enemy_last_seen",enemy_last_seen)
+    save.set_value("game","computer_solved",computer_solved)
+    save.set_value("game","locker_unlocked",locker_unlocked)
+    save.set_value("game","storeroom_open",storeroom_open)
+    save.set_value("game","door_out_open",door_out_open)
+    save.set_value("game","power_on",power_on)
+    save.set_value("game","phone_charged",phone_charged)
+    save.set_value("game","phone_called",phone_called)
+    save.set_value("game","switches_activated",switches_activated)
+    save.set_value("game","elapsed",int((Time.get_ticks_msec()-game_start_ticks)/1000))
+    save.save("user://checkpoint.cfg")
+
+
+func _continue_game() -> void:
+    var save := ConfigFile.new()
+    if save.load("user://checkpoint.cfg") != OK:
+        _message("Сохранение не найдено.")
+        return
+    menu_layer.queue_free()
+    mission_step = int(save.get_value("game","mission_step",0))
+    inventory.clear()
+    inventory_slots = ["", "", "", "", ""]
+    var saved_items: Array = save.get_value("game","inventory",[])
+    for item_index in range(mini(saved_items.size(),inventory_slots.size())):
+        var item_id := str(saved_items[item_index])
+        inventory[item_id] = true
+        inventory_slots[item_index] = item_id
+    found_secret_ids.clear()
+    for secret_id in save.get_value("game","secrets",[]):
+        found_secret_ids.append(str(secret_id))
+    secrets_found = found_secret_ids.size()
+    for item in world_items:
+        if not is_instance_valid(item):
+            continue
+        var item_id := str(item.get_meta("item_id",""))
+        if inventory.has(item_id) or found_secret_ids.has(item_id):
+            item.visible = false
+            item.set_meta("taken",true)
+    computer_solved = bool(save.get_value("game","computer_solved",false))
+    locker_unlocked = bool(save.get_value("game","locker_unlocked",false))
+    storeroom_open = bool(save.get_value("game","storeroom_open",false))
+    door_out_open = bool(save.get_value("game","door_out_open",false))
+    power_on = bool(save.get_value("game","power_on",false))
+    phone_charged = bool(save.get_value("game","phone_charged",false))
+    phone_called = bool(save.get_value("game","phone_called",false))
+    switches_activated = int(save.get_value("game","switches_activated",0))
+    if mission_step >= 1 and is_instance_valid(class_door_barrier):
+        class_door_barrier.queue_free()
+    if locker_unlocked and is_instance_valid(gym_door_barrier):
+        gym_door_barrier.queue_free()
+    if door_out_open and is_instance_valid(yard_door_barrier):
+        yard_door_barrier.queue_free()
+    if storeroom_open:
+        _set_campaign_item_visible("exit_key",not inventory.has("exit_key"))
+        _set_campaign_item_visible("storeroom_door",false)
+    player.global_position = save.get_value("game","player_position",player.global_position)
+    enemy.global_position = save.get_value("game","enemy_position",enemy.global_position)
+    enemy_alerted = bool(save.get_value("game","enemy_alerted",false))
+    enemy_last_seen = save.get_value("game","enemy_last_seen",Vector3.ZERO)
+    game_start_ticks = Time.get_ticks_msec()-int(save.get_value("game","elapsed",0))*1000
+    game_started = true
+    enemy_active = true
+    enemy_hunt_enabled = true
+    _refresh_inventory_ui()
+    _update_status()
+    _message("Продолжаем с последней контрольной точки.")
+
 
 func _restart_game() -> void:
     get_tree().reload_current_scene()

@@ -89,6 +89,7 @@ func _build_world() -> void:
     _add_item("Ключ комнаты", Vector3(0,0.5,21.2), "exit_key", Color(1,0.82,0.12))
     _build_school_details()
     _build_school_expansion()
+    _build_school_people()
     _build_wall_finishes()
     _build_car_model(Vector3(-5.0,0.0,37.0))
     _build_roof_access()
@@ -184,6 +185,48 @@ func _build_school_expansion() -> void:
             var z := -3.0 + float(row)*3.0
             _detail_box("Стол — кабинет физики", Vector3(x,0.95,z), Vector3(1.8,0.14,0.9), Color(0.56,0.38,0.22))
             _detail_box("Стул — кабинет физики", Vector3(x,0.52,z+0.7), Vector3(0.8,0.12,0.7), Color(0.35,0.22,0.14))
+
+func _build_school_people() -> void:
+    # Students seated at desks in the second-floor classrooms.
+    var uniforms := [
+        _make_material(Color(0.18,0.29,0.43),0.92),
+        _make_material(Color(0.34,0.22,0.18),0.92),
+        _make_material(Color(0.22,0.38,0.32),0.92),
+        _make_material(Color(0.38,0.31,0.22),0.92)
+    ]
+    var skin := _make_material(Color(0.72,0.49,0.36),0.88)
+    var hair := _make_material(Color(0.12,0.085,0.055),0.96)
+    for room in range(2):
+        for row in range(3):
+            for col in range(2):
+                var x := (-15.0 if room == 0 else 9.0) + float(col)*4.0
+                var z := -17.5 + float(row)*2.8
+                var student := Node3D.new()
+                student.name = "Ученик за партой"
+                student.position = Vector3(x,4.78,z+0.28)
+                _add_capsule_part(student,Vector3(0,0.42,0.08),0.22,0.62,uniforms[(row+col+room)%uniforms.size()])
+                _add_sphere_child(student,Vector3(0,0.91,-0.02),0.19,skin)
+                _add_sphere_child(student,Vector3(0,1.055,-0.025),0.185,hair)
+                _add_capsule_part(student,Vector3(-0.2,0.25,-0.02),0.075,0.48,uniforms[(row+col+room)%uniforms.size()])
+                _add_capsule_part(student,Vector3(0.2,0.25,-0.02),0.075,0.48,uniforms[(row+col+room)%uniforms.size()])
+                add_child(student)
+    # First-floor classroom doors, room signs and corridor benches.
+    for i in range(3):
+        var x := -14.0 + float(i)*7.0
+        _detail_box("Дверь кабинета первого этажа",Vector3(x,1.45,-7.0),Vector3(1.7,2.9,0.12),Color(0.34,0.22,0.14))
+        _detail_box("Табличка кабинета первого этажа",Vector3(x,3.18,-7.12),Vector3(1.35,0.32,0.06),Color(0.08,0.18,0.26))
+    for z in [-2.0,4.0]:
+        _detail_box("Скамья в коридоре",Vector3(0,0.58,z),Vector3(2.5,0.14,0.62),Color(0.42,0.27,0.16))
+        for x in [-0.95,0.95]:
+            _detail_box("Опора скамьи",Vector3(x,0.29,z),Vector3(0.12,0.58,0.12),Color(0.25,0.28,0.3),0.45)
+    # Gym details: floor lines, wall padding and spectator benches.
+    for z in [10.0,16.0]:
+        _detail_box("Разметка спортзала",Vector3(-8,0.075,z),Vector3(13.0,0.025,0.07),Color(0.92,0.86,0.68))
+    for x in [-14.0,-2.0]:
+        _detail_box("Защитная панель спортзала",Vector3(x,1.25,8.35),Vector3(0.18,2.4,0.5),Color(0.18,0.31,0.37))
+    _detail_box("Скамья спортзала",Vector3(-8,0.62,18.2),Vector3(5.5,0.16,0.7),Color(0.42,0.27,0.16))
+    for x in [-10.2,-8.0,-5.8]:
+        _detail_box("Ножка скамьи спортзала",Vector3(x,0.3,18.2),Vector3(0.12,0.6,0.12),Color(0.25,0.28,0.3),0.45)
 
 func _add_box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
     var body := StaticBody3D.new()

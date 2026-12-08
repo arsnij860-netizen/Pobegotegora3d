@@ -169,7 +169,7 @@ func _configure_campaign_items() -> void:
         elif item_id == "key_class":
             item.position = Vector3(10.0,4.92,-18.0)
         elif item_id == "scissors":
-            item.position = Vector3(15.0,4.72,16.0)
+            item.position = Vector3(15.0,5.08,16.0)
         elif item_id == "basketball":
             item.position = Vector3(-9.0,0.55,12.0)
         elif item_id == "key_gym":
@@ -181,15 +181,15 @@ func _configure_campaign_items() -> void:
             item.position = Vector3(-3.0,0.55,17.0)
             item.visible = false
             item.set_meta("taken",true)
-    _add_item("Ключ от спортзала из шкафчика",Vector3(17.0,4.72,10.0),"key_cabinet",Color(0.95,0.72,0.12))
+    _add_item("Ключ от спортзала из шкафчика",Vector3(17.0,5.08,10.0),"key_cabinet",Color(0.95,0.72,0.12))
     world_items.back().visible = false
     world_items.back().set_meta("taken",true)
     _add_item("Кодовый шкафчик",Vector3(17.0,4.65,10.0),"locker_control",Color(0.22,0.35,0.42))
-    _add_item("Батарейка из столовой",Vector3(12.0,0.48,-3.0),"battery",Color(0.24,0.82,0.35))
-    _add_item("Отвёртка из кабинета труда",Vector3(-15.0,0.55,-2.0),"screwdriver",Color(0.65,0.68,0.72))
+    _add_item("Батарейка из столовой",Vector3(16.0,1.02,-5.2),"battery",Color(0.24,0.82,0.35))
+    _add_item("Отвёртка из кабинета труда",Vector3(-15.0,1.02,-0.5),"screwdriver",Color(0.65,0.68,0.72))
     _add_item("Телефон у остановки",Vector3(57.0,0.55,65.0),"phone",Color(0.12,0.16,0.2))
-    _add_item("Зарядное устройство",Vector3(42.0,0.55,84.0),"charger",Color(0.78,0.78,0.72))
-    _add_item("Компьютерный терминал",Vector3(15.0,4.65,10.0),"computer_terminal",Color(0.15,0.42,0.72))
+    _add_item("Зарядное устройство",Vector3(42.0,1.02,85.0),"charger",Color(0.78,0.78,0.72))
+    _add_item("Компьютерный терминал",Vector3(15.0,5.35,10.0),"computer_terminal",Color(0.15,0.42,0.72))
     _add_item("Дверь подсобки",Vector3(0.0,0.55,17.0),"storeroom_door",Color(0.42,0.25,0.13))
     _add_item("Выключатель 1",Vector3(42.0,1.4,80.0),"switch_a",Color(0.92,0.7,0.12))
     _add_item("Выключатель 2",Vector3(43.0,1.4,80.0),"switch_b",Color(0.92,0.7,0.12))

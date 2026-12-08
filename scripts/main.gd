@@ -51,6 +51,30 @@ var door_out_open := false
 var ending_choice := ""
 var interaction_message := ""
 var interaction_message_timer := 0.0
+var mission_step := 0
+var computer_solved := false
+var storeroom_open := false
+var power_on := false
+var phone_charged := false
+var phone_called := false
+var switches_activated := 0
+var secrets_found := 0
+var game_start_ticks := 0
+var mission_names := [
+    "Найди ключ от кабинета №21",
+    "Открой компьютерный кабинет и узнай код 2415",
+    "Открой шкафчик с кодом 2415",
+    "Найди инструмент и открой баскетбольный мяч",
+    "Найди батарейку в столовой",
+    "Найди отвёртку в кабинете труда",
+    "Открой подсобку: нужны батарейка и ключ",
+    "Найди ключ запасного выхода",
+    "Выбериcь из школы",
+    "Найди телефон у остановки",
+    "Найди зарядку в гараже",
+    "Включи электричество выключателями",
+    "Позвони знакомому и доберись до остановки"
+]
 
 func _ready() -> void:
     _build_world()
@@ -114,6 +138,85 @@ func _build_world() -> void:
     _build_bushes()
     _build_snowy_street()
     _build_reworked_school_map()
+    _build_campaign_map()
+    _configure_campaign_items()
+
+
+func _configure_campaign_items() -> void:
+    for item in world_items:
+        if not is_instance_valid(item):
+            continue
+        var item_id := str(item.get_meta("item_id",""))
+        if item_id in ["key_vase","heli_blades","heli_key","snow_wheels","snow_engine","snow_key","crowbar","boards","key_bush","key_roof"]:
+            item.visible = false
+            item.set_meta("taken",true)
+        elif item_id == "key_class":
+            item.position = Vector3(10.0,4.75,-18.0)
+        elif item_id == "scissors":
+            item.position = Vector3(14.5,4.75,4.0)
+        elif item_id == "basketball":
+            item.position = Vector3(-9.0,0.55,12.0)
+        elif item_id == "key_gym":
+            item.position = Vector3(-9.0,0.55,12.0)
+            item.visible = false
+            item.set_meta("taken",true)
+            gym_key_item = item
+        elif item_id == "exit_key":
+            item.position = Vector3(14.0,0.55,15.0)
+            item.visible = false
+            item.set_meta("taken",true)
+    _add_item("Ключ из шкафчика 2415",Vector3(-15.0,4.72,6.0),"key_cabinet",Color(0.95,0.72,0.12))
+    world_items.back().visible = false
+    world_items.back().set_meta("taken",true)
+    _add_item("Батарейка из столовой",Vector3(16.0,0.48,-3.0),"battery",Color(0.24,0.82,0.35))
+    _add_item("Отвёртка из кабинета труда",Vector3(-15.0,0.55,-2.0),"screwdriver",Color(0.65,0.68,0.72))
+    _add_item("Телефон у остановки",Vector3(57.0,0.55,65.0),"phone",Color(0.12,0.16,0.2))
+    _add_item("Зарядное устройство",Vector3(42.0,0.55,84.0),"charger",Color(0.78,0.78,0.72))
+    _add_item("Компьютерный терминал",Vector3(-15.0,4.65,4.0),"computer_terminal",Color(0.15,0.42,0.72))
+    _add_item("Дверь подсобки",Vector3(14.0,0.55,12.0),"storeroom_door",Color(0.42,0.25,0.13))
+    _add_item("Панель выключателей",Vector3(43.0,0.65,83.0),"switch_panel",Color(0.92,0.7,0.12))
+    _add_item("Автобусная остановка",Vector3(61.0,0.6,66.0),"bus_stop",Color(0.25,0.55,0.72))
+    _add_item("Тупик между гаражами",Vector3(-61.0,0.5,90.0),"dead_end",Color(0.55,0.18,0.15))
+    var secret_positions := [Vector3(7.5,4.55,-19.0),Vector3(-17.0,4.65,-4.0),Vector3(15.0,4.65,14.0),Vector3(-15.0,0.55,15.0),Vector3(17.0,0.55,-5.0),Vector3(42.0,0.55,86.0),Vector3(62.0,0.55,70.0)]
+    for i in range(secret_positions.size()):
+        _add_item("Секрет %d" % (i+1),secret_positions[i],"secret_%d" % (i+1),Color(0.92,0.62,0.2))
+
+
+func _build_campaign_map() -> void:
+    var wood := Color(0.42,0.27,0.17)
+    var green := Color(0.28,0.42,0.39)
+    _solid_detail_box("Столовая — раздаточная стойка",Vector3(16.0,0.82,-5.2),Vector3(5.2,0.16,1.0),wood)
+    for i in range(5):
+        _solid_detail_box("Столовая — стол",Vector3(13.0+float(i%2)*5.0,0.78,-1.0+float(i/2)*2.1),Vector3(2.4,0.14,1.1),wood)
+        _solid_detail_box("Столовая — скамья",Vector3(13.0+float(i%2)*5.0,0.42,0.0+float(i/2)*2.1),Vector3(2.0,0.12,0.35),green)
+    _solid_detail_box("Кабинет труда — верстак",Vector3(-15.0,0.82,-0.5),Vector3(4.0,0.16,1.2),wood)
+    _solid_detail_box("Кабинет труда — инструментальный шкаф",Vector3(-18.5,1.2,2.0),Vector3(0.8,2.4,1.2),green)
+    _solid_detail_box("Раздевалка — шкафчики",Vector3(-17.5,1.2,15.5),Vector3(5.0,2.4,0.55),Color(0.28,0.39,0.43))
+    _solid_detail_box("Медкабинет — кушетка",Vector3(17.0,0.55,5.5),Vector3(2.2,0.22,0.9),Color(0.82,0.84,0.82))
+    _solid_detail_box("Медкабинет — шкаф",Vector3(19.0,1.2,3.8),Vector3(0.65,2.4,1.0),Color(0.86,0.87,0.82))
+    _solid_detail_box("Библиотека — книжный стеллаж",Vector3(-18.0,5.55,7.0),Vector3(0.55,2.4,6.5),wood)
+    _solid_detail_box("Библиотека — стол для чтения",Vector3(-15.0,4.95,12.0),Vector3(3.2,0.16,1.4),wood)
+    for i in range(4):
+        _detail_box("Корешки книг",Vector3(-17.68,5.1+float(i)*0.45,5.0),Vector3(0.08,0.34,4.8),[Color(0.46,0.18,0.12),Color(0.18,0.31,0.42),Color(0.44,0.39,0.2),Color(0.22,0.37,0.29)][i])
+    _solid_detail_box("Учительская — большой стол",Vector3(15.0,4.95,12.0),Vector3(4.5,0.16,1.5),wood)
+    _solid_detail_box("Компьютерный кабинет — стол",Vector3(-15.0,4.9,4.0),Vector3(5.0,0.16,1.1),wood)
+    for x in [-17.0,-14.0]:
+        _solid_detail_box("Компьютерный кабинет — системный блок",Vector3(x,4.55,4.0),Vector3(0.38,0.65,0.48),Color(0.16,0.18,0.2))
+        _detail_box("Компьютерный кабинет — монитор",Vector3(x,5.45,3.8),Vector3(0.9,0.7,0.12),Color(0.12,0.2,0.25))
+    _solid_detail_box("Музыкальный класс — пианино",Vector3(15.0,4.9,4.0),Vector3(3.2,1.0,0.9),Color(0.12,0.13,0.15),0.2)
+    _solid_detail_box("Музыкальный класс — шкаф нот",Vector3(19.0,5.5,7.0),Vector3(0.65,2.3,1.4),wood)
+    _street_building("Гараж с зарядной станцией",Vector3(39.0,0.0,84.0),Vector3(12.0,5.0,9.0),Color(0.42,0.45,0.47),Color(0.2,0.23,0.26))
+    _solid_detail_box("Гаражные ворота",Vector3(39.0,1.65,79.35),Vector3(4.5,3.3,0.16),Color(0.28,0.32,0.35))
+    _solid_detail_box("Гараж — верстак",Vector3(42.0,0.8,85.0),Vector3(3.0,0.16,0.8),wood)
+    _solid_detail_box("Гараж — электрический щит",Vector3(43.0,1.7,80.0),Vector3(0.75,1.1,0.18),Color(0.2,0.25,0.28))
+    _solid_detail_box("Автобусная остановка — навес",Vector3(61.0,2.7,66.0),Vector3(6.5,0.18,2.8),Color(0.18,0.27,0.31),0.25)
+    for x in [58.0,64.0]:
+        _solid_detail_box("Автобусная остановка — стойка",Vector3(x,1.35,66.0),Vector3(0.12,2.7,0.12),Color(0.18,0.22,0.24),0.4)
+    _solid_detail_box("Автобусная остановка — скамейка",Vector3(61.0,0.65,66.8),Vector3(3.2,0.14,0.55),wood)
+    _solid_detail_box("Тупик — стена",Vector3(-61.0,2.2,91.0),Vector3(10.0,4.4,0.35),Color(0.78,0.76,0.69))
+    for x in [35.0,52.0,70.0]:
+        _solid_detail_box("Уличный фонарь у остановки",Vector3(x,4.0,58.0),Vector3(0.14,8.0,0.14),Color(0.22,0.25,0.27),0.5)
+        _detail_box("Фонарь — тёплый свет",Vector3(x+0.45,7.8,58.0),Vector3(0.85,0.16,0.3),Color(0.95,0.78,0.48),0.3)
 
 
 func _build_reworked_school_map() -> void:
@@ -1156,15 +1259,21 @@ func _start_offline() -> void:
     game_started = true
     enemy_active = true
     enemy_hunt_enabled = false
-    _message("Егор считает до 15 и патрулирует школьный коридор...")
+    game_start_ticks = Time.get_ticks_msec()
+    _message("Егор: «О, пришёл! Сегодня будет интересный урок. Домой ты не уйдёшь!»")
+    await get_tree().create_timer(2.5).timeout
+    if not game_started or game_over:
+        return
+    _message("Егор отворачивается и считает до 15. Найди ключ в ящике учительского стола!")
     await get_tree().create_timer(15.0).timeout
     if game_started and not game_over:
         enemy_hunt_enabled = true
-        _message("Егор закончил считать! Теперь он ищет тебя!")
+        enemy_alerted = false
+        _message("Егор закончил считать. Он начал обходить школу!")
 
 func _update_target() -> void:
     interact_target = null
-    current_hint = "Найди ключ от класса. Подсказка: WASD / джойстик, свайп — обзор."
+    current_hint = mission_names[clampi(mission_step,0,mission_names.size()-1)] + " | Джойстик — движение, свайп — обзор."
     var best := 3.4
     for item in world_items:
         if not is_instance_valid(item) or item.get_meta("taken", false):
@@ -1308,7 +1417,7 @@ func _pickup(item: Node3D, id: String) -> void:
 
 func _update_status() -> void:
     var count := inventory.size()
-    status_label.text = "ПОБЕГ ОТ ЕГОРА 3D\nПредметов: %d\nКласс: %s | Ваза: %s | Спортзал: %s | Выход: %s" % [count, _mark("key_class"), _mark("key_vase"), _mark("key_gym"), _mark("exit_key")]
+    status_label.text = "ПОБЕГ ОТ ЕГОРА 3D\nЗадание %d/13 | Предметов: %d | Секреты: %d/7\n%s" % [mini(mission_step+1,13),count,secrets_found,mission_names[clampi(mission_step,0,mission_names.size()-1)]]
 
 func _mark(id: String) -> String:
     return "✓" if inventory.has(id) else "—"

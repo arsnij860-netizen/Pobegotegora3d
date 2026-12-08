@@ -113,6 +113,85 @@ func _build_world() -> void:
     _build_roof_access()
     _build_bushes()
     _build_snowy_street()
+    _build_reworked_school_map()
+
+
+func _build_reworked_school_map() -> void:
+    # Reworked school circulation: clear central routes, visible classroom entries,
+    # durable wall finishes, daylight, notice boards and practical school furniture.
+    var cream := Color(0.88,0.85,0.77)
+    var lower := Color(0.34,0.47,0.47)
+    var wood := Color(0.46,0.29,0.17)
+    var dark_wood := Color(0.25,0.17,0.12)
+    var metal := Color(0.25,0.29,0.31)
+    var board := Color(0.055,0.16,0.15)
+    var glass := Color(0.26,0.47,0.59)
+    # Continuous visual route markings on both floors; keep the centre free of props.
+    for floor_y in [0.02,4.37]:
+        _detail_box("Коридор — центральная полоса",Vector3(0,floor_y,0),Vector3(5.8,0.025,42.0),Color(0.77,0.74,0.67),0.02)
+        for z in range(-20,21,4):
+            _detail_box("Коридор — поперечный шов плитки",Vector3(0,floor_y+0.016,float(z)),Vector3(5.8,0.012,0.025),Color(0.48,0.48,0.44))
+        for z in [-18.0,-10.0,-2.0,6.0,14.0]:
+            _detail_box("Потолочный светильник коридора",Vector3(0,floor_y+3.82,z),Vector3(2.4,0.055,0.72),Color(0.94,0.95,0.89),0.04)
+        for side in [-1.0,1.0]:
+            _detail_box("Коридор — нижняя стеновая панель",Vector3(side*3.62,floor_y+0.82,0),Vector3(0.035,1.42,41.0),lower)
+            _detail_box("Коридор — верхняя отделка",Vector3(side*3.60,floor_y+1.58,0),Vector3(0.07,0.09,41.0),Color(0.72,0.61,0.43))
+            for z in [-16.0,-4.0,8.0,18.0]:
+                _detail_box("Коридор — информационный стенд",Vector3(side*3.54,floor_y+2.35,z),Vector3(0.08,1.35,2.4),wood,0.04)
+                _detail_box("Коридор — листы объявлений",Vector3(side*3.48,floor_y+2.36,z),Vector3(0.025,1.12,2.12),Color(0.88,0.86,0.78))
+    # Two real classroom interiors on the second floor, with a proper teacher zone.
+    _build_school_classroom("Кабинет 203",Vector3(-15.0,4.35,10.0),board,wood,dark_wood,glass)
+    _build_school_classroom("Кабинет 204",Vector3(15.0,4.35,10.0),board,wood,dark_wood,glass)
+    # Upgrade the existing first-floor physics room with lab benches and storage.
+    _solid_detail_box("Физика — шкаф для оборудования",Vector3(14.6,1.25,1.2),Vector3(1.0,2.5,0.72),dark_wood,0.12)
+    _solid_detail_box("Физика — лабораторный стол",Vector3(7.5,0.92,4.7),Vector3(5.2,0.16,1.05),wood,0.08)
+    for dx in [-2.2,2.2]:
+        _solid_detail_box("Физика — ножка лабораторного стола",Vector3(7.5+dx,0.45,4.7),Vector3(0.1,0.9,0.1),metal,0.25)
+    _detail_box("Физика — настенный плакат",Vector3(15.72,2.6,-2.0),Vector3(0.04,1.5,2.0),Color(0.78,0.83,0.76))
+    _detail_box("Физика — схема на плакате",Vector3(15.68,2.6,-2.0),Vector3(0.025,1.18,1.65),Color(0.92,0.91,0.82))
+    # Gym receives real sports-hall details without blocking the playing area.
+    _solid_detail_box("Спортзал — скамья у стены",Vector3(-15.0,0.58,16.3),Vector3(5.2,0.16,0.55),wood)
+    for x in [-17.2,-12.8]:
+        _solid_detail_box("Спортзал — ножка скамьи",Vector3(x,0.29,16.3),Vector3(0.12,0.56,0.12),metal,0.25)
+    _detail_box("Спортзал — табло",Vector3(-8.0,3.55,7.72),Vector3(2.0,0.8,0.12),Color(0.08,0.12,0.14))
+    _detail_box("Спортзал — экран табло",Vector3(-8.0,3.56,7.64),Vector3(1.65,0.48,0.035),Color(0.22,0.38,0.31))
+    # Main entrance and staircase wayfinding.
+    _detail_box("Указатель — 1 этаж",Vector3(3.35,2.8,5.7),Vector3(0.06,0.48,1.8),Color(0.12,0.25,0.29))
+    _detail_box("Указатель — 2 этаж",Vector3(-3.35,6.75,5.7),Vector3(0.06,0.48,1.8),Color(0.12,0.25,0.29))
+    # Drinking fountain, radiator covers and wall clock add everyday school detail.
+    _solid_detail_box("Коридор — питьевой фонтанчик",Vector3(-3.18,0.72,-6.0),Vector3(0.34,0.72,0.72),Color(0.55,0.61,0.62),0.28)
+    _solid_detail_box("Коридор — радиатор",Vector3(-20.0,0.72,-7.0),Vector3(0.42,0.72,3.4),Color(0.76,0.77,0.73),0.18)
+    _detail_box("Коридор — настенные часы",Vector3(3.48,3.15,-19.0),Vector3(0.06,0.72,0.72),Color(0.93,0.91,0.82),0.35)
+
+
+func _build_school_classroom(room_name: String, center: Vector3, board_color: Color, wood_color: Color, cabinet_color: Color, glass_color: Color) -> void:
+    var floor_y: float = center.y
+    # Board and teacher's desk at the front of the room.
+    _solid_detail_box(room_name+" — классная доска",Vector3(center.x,floor_y+2.65,center.z-7.55),Vector3(5.2,1.45,0.12),board_color,0.04)
+    _solid_detail_box(room_name+" — рамка доски",Vector3(center.x,floor_y+2.65,center.z-7.64),Vector3(5.38,1.62,0.08),Color(0.48,0.34,0.20),0.04)
+    _solid_detail_box(room_name+" — стол учителя",Vector3(center.x,floor_y+0.82,center.z-5.45),Vector3(2.6,0.16,1.05),wood_color,0.06)
+    for dx in [-1.12,1.12]:
+        for dz in [-0.38,0.38]:
+            _solid_detail_box(room_name+" — ножка учительского стола",Vector3(center.x+dx,floor_y+0.42,center.z-5.45+dz),Vector3(0.09,0.82,0.09),cabinet_color,0.2)
+    # Eight desks in two columns, leaving a broad aisle to the door.
+    for row in range(4):
+        for col in range(2):
+            var desk_x: float = center.x-2.0+float(col)*4.0
+            var desk_z: float = center.z-3.1+float(row)*2.65
+            _build_school_desk(room_name+" — парта",desk_x,desk_z,floor_y)
+    # Storage cabinet and open shelves at the rear corner.
+    _solid_detail_box(room_name+" — шкаф",Vector3(center.x+4.25,floor_y+1.15,center.z+6.4),Vector3(0.85,2.3,1.25),cabinet_color,0.08)
+    for shelf in range(3):
+        _detail_box(room_name+" — полка шкафа",Vector3(center.x+3.78,floor_y+0.55+float(shelf)*0.62,center.z+6.4),Vector3(0.06,0.07,1.12),wood_color)
+    # Exterior windows with deep sills and simple radiators.
+    var outer_x: float = center.x+5.25 if center.x > 0.0 else center.x-5.25
+    _detail_box(room_name+" — окно",Vector3(outer_x,floor_y+2.45,center.z+2.0),Vector3(0.05,1.75,3.2),glass_color)
+    for dz in [-1.62,0.0,1.62]:
+        _detail_box(room_name+" — оконная рама",Vector3(outer_x+(-0.06 if center.x > 0.0 else 0.06),floor_y+2.45,center.z+2.0+dz),Vector3(0.12,1.9,0.10),Color(0.87,0.88,0.84))
+    _solid_detail_box(room_name+" — радиатор",Vector3(outer_x+(-0.42 if center.x > 0.0 else 0.42),floor_y+0.62,center.z+2.0),Vector3(0.28,0.62,2.8),Color(0.76,0.77,0.73),0.12)
+    # Classroom identification plate by the corridor doorway.
+    _detail_box(room_name+" — табличка",Vector3(center.x-5.05,floor_y+2.75,center.z),Vector3(0.06,0.48,1.5),Color(0.70,0.58,0.35),0.04)
+    _detail_box(room_name+" — потолочный светильник",Vector3(center.x,floor_y+3.78,center.z+1.0),Vector3(2.0,0.055,0.72),Color(0.94,0.95,0.9),0.04)
 
 
 func _build_snowy_street() -> void:

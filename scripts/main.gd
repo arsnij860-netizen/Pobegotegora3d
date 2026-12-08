@@ -1206,24 +1206,87 @@ func _show_main_menu() -> void:
     menu_layer.add_child(bg)
     var title := Label.new()
     title.text = "ПОБЕГ ОТ ЕГОРА 3D"
-    title.anchor_left = 0.1
-    title.anchor_right = 0.9
-    title.anchor_top = 0.2
-    title.anchor_bottom = 0.38
+    title.anchor_left = 0.08
+    title.anchor_right = 0.92
+    title.anchor_top = 0.10
+    title.anchor_bottom = 0.25
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     title.add_theme_font_size_override("font_size", 40)
     title.add_theme_color_override("font_color", Color(0.96,0.85,0.62))
     menu_layer.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "ЗИМНЯЯ ШКОЛА • СТЕЛС • ГОЛОВОЛОМКИ"
+    subtitle.anchor_left = 0.1
+    subtitle.anchor_right = 0.9
+    subtitle.anchor_top = 0.24
+    subtitle.anchor_bottom = 0.32
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size", 16)
+    subtitle.add_theme_color_override("font_color", Color(0.72,0.79,0.82))
+    menu_layer.add_child(subtitle)
     var play := Button.new()
     play.text = "ИГРАТЬ"
     play.anchor_left = 0.3
     play.anchor_right = 0.7
-    play.anchor_top = 0.47
-    play.anchor_bottom = 0.63
-    play.add_theme_font_size_override("font_size", 27)
+    play.anchor_top = 0.38
+    play.anchor_bottom = 0.49
+    play.add_theme_font_size_override("font_size", 25)
     play.pressed.connect(_show_mode_menu)
     menu_layer.add_child(play)
+    var continue_button := Button.new()
+    continue_button.text = "ПРОДОЛЖИТЬ — НЕТ СОХРАНЕНИЯ"
+    continue_button.disabled = true
+    continue_button.anchor_left = 0.3
+    continue_button.anchor_right = 0.7
+    continue_button.anchor_top = 0.51
+    continue_button.anchor_bottom = 0.60
+    continue_button.add_theme_font_size_override("font_size", 16)
+    menu_layer.add_child(continue_button)
+    var settings := Button.new()
+    settings.text = "НАСТРОЙКИ"
+    settings.anchor_left = 0.3
+    settings.anchor_right = 0.7
+    settings.anchor_top = 0.62
+    settings.anchor_bottom = 0.71
+    settings.pressed.connect(_show_settings)
+    menu_layer.add_child(settings)
+    var authors := Button.new()
+    authors.text = "АВТОРЫ"
+    authors.anchor_left = 0.3
+    authors.anchor_right = 0.7
+    authors.anchor_top = 0.73
+    authors.anchor_bottom = 0.82
+    authors.pressed.connect(_show_authors)
+    menu_layer.add_child(authors)
+    var quit_button := Button.new()
+    quit_button.text = "ВЫХОД"
+    quit_button.anchor_left = 0.3
+    quit_button.anchor_right = 0.7
+    quit_button.anchor_top = 0.84
+    quit_button.anchor_bottom = 0.93
+    quit_button.pressed.connect(func(): get_tree().quit())
+    menu_layer.add_child(quit_button)
+
+
+func _show_settings() -> void:
+    var dialog := AcceptDialog.new()
+    dialog.title = "НАСТРОЙКИ"
+    dialog.dialog_text = "Управление: левый джойстик — движение, правая часть экрана — обзор. СПРИНТ — ускорение, ПРЫЖОК — прыжок. Чувствительность камеры и качество графики можно будет настроить в следующем обновлении."
+    dialog.ok_button_text = "ПОНЯТНО"
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(560,260))
+
+
+func _show_authors() -> void:
+    var dialog := AcceptDialog.new()
+    dialog.title = "АВТОРЫ"
+    dialog.dialog_text = "ПОБЕГ ОТ ЕГОРА 3D\\nИдея и сценарий: автор проекта\\nРазработка: игровой прототип"
+    dialog.ok_button_text = "ЗАКРЫТЬ"
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(500,220))
+
+
 func _show_mode_menu() -> void:
     for child in menu_layer.get_children():
         child.queue_free()

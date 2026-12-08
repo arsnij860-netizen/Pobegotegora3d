@@ -5,7 +5,10 @@ const SPRINT_SPEED := 8.6
 const MOUSE_SENS := 0.0025
 var player: CharacterBody3D
 var camera: Camera3D
-var enemy: Node3D
+var enemy: CharacterBody3D
+var enemy_patrol_points: Array[Vector3] = []
+var enemy_patrol_index := 0
+var enemy_hunt_enabled := false
 var enemy_active := false
 var enemy_speed := 4.2
 var game_started := false
@@ -67,8 +70,10 @@ func _build_world() -> void:
     _add_box("Передняя стена слева", Vector3(-11.5,2,23), Vector3(19,4,0.4), Color(0.55,0.57,0.59))
     _add_box("Передняя стена справа", Vector3(11.5,2,23), Vector3(19,4,0.4), Color(0.55,0.57,0.59))
     # Start classroom, corridor, gym and school yard are distinct zones.
-    _add_box("Перегородка класса", Vector3(7,2,-13), Vector3(0.35,4,20), Color(0.72,0.7,0.63))
-    _add_box("Стена спортзала", Vector3(-8,2,8), Vector3(18,4,0.35), Color(0.48,0.5,0.52))
+    _add_box("Перегородка класса — северная", Vector3(7,2,-20.5), Vector3(0.35,5.0,5.0), Color(0.72,0.7,0.63))
+    _add_box("Перегородка класса — южная", Vector3(7,2,-9.0), Vector3(0.35,5.0,12.0), Color(0.72,0.7,0.63))
+    _add_box("Стена спортзала — левая часть",Vector3(-12.5,2,8),Vector3(9.0,4,0.35),Color(0.48,0.5,0.52))
+    _add_box("Стена спортзала — правая часть",Vector3(-1.5,2,8),Vector3(3.0,4,0.35),Color(0.48,0.5,0.52))
     yard_door_barrier = _add_box("Запертая дверь во двор", Vector3(0,2,22.7), Vector3(5,4,0.3), Color(0.25,0.32,0.38))
     boards_barrier = _add_box("Доски на проходе", Vector3(0,1.35,19.5), Vector3(4.5,2.7,0.18), Color(0.38,0.22,0.12))
     _add_box("Двор", Vector3(0,-0.55,31), Vector3(42,0.4,18), Color(0.22,0.28,0.22))
@@ -111,19 +116,20 @@ func _build_school_expansion() -> void:
     _add_box("2 этаж — задняя наружная стена", Vector3(0,6.2,-22.8), Vector3(42,4.0,0.4), wall)
     _add_box("2 этаж — передняя наружная стена", Vector3(0,6.2,22.8), Vector3(42,4.0,0.4), wall)
     _add_box("Крыша школы", Vector3(0,8.35,0), Vector3(42,0.35,46), Color(0.36,0.39,0.4))
-    # Upper floor classrooms on both sides of a long central corridor.
-    # Door openings in both classroom walls connect rooms to the central hall.
-    for z in [-19.5,-10.5]:
-        _add_box("Стена класса 201", Vector3(-3.8,6.2,z), Vector3(0.25,4,5.0), wall)
-        _add_box("Стена класса 202", Vector3(3.8,6.2,z), Vector3(0.25,4,5.0), wall)
-    # The only passage from the starting classroom is blocked by a real locked door.
-    class_door_barrier = _add_box("Запертая дверь стартового класса", Vector3(3.8,6.2,-15.0), Vector3(0.22,3.55,3.85), Color(0.34,0.20,0.12))
-    _detail_box("Окошко двери класса", Vector3(3.66,6.75,-15.0), Vector3(0.04,0.9,1.05), Color(0.22,0.39,0.49),0.15)
-    _detail_box("Ручка двери класса", Vector3(3.62,6.15,-16.35), Vector3(0.08,0.16,0.12), Color(0.78,0.66,0.38),0.7)
-    # Rear classroom walls have door gaps as well.
-    for x in [-15.0,-8.0]:
-        _add_box("Задняя стена класса 201", Vector3(x,6.2,-8.4), Vector3(6.0,4,0.25), wall)
-        _add_box("Задняя стена класса 202", Vector3(-x,6.2,-8.4), Vector3(6.0,4,0.25), wall)
+    # Enclosed classrooms flank a continuous central corridor.
+    for wall_x in [-3.8,3.8]:
+        var cursor := -22.6
+        var first_len := 6.35
+        _add_box("Стена класса — северный участок",Vector3(wall_x,6.2,cursor+first_len*0.5),Vector3(0.25,4.0,first_len),wall)
+        var second_start := -13.75
+        var second_len := 14.2-second_start
+        _add_box("Стена класса — южный участок",Vector3(wall_x,6.2,second_start+second_len*0.5),Vector3(0.25,4.0,second_len),wall)
+    # Rear walls close the rooms while leaving the central corridor open.
+    _add_box("Задняя стена класса 201",Vector3(-12.2,6.2,-8.4),Vector3(16.0,4.0,0.25),wall)
+    _add_box("Задняя стена класса 202",Vector3(12.2,6.2,-8.4),Vector3(16.0,4.0,0.25),wall)
+    class_door_barrier = _add_box("Запертая дверь стартового класса",Vector3(3.8,6.2,-15.0),Vector3(0.22,3.55,2.5),Color(0.34,0.20,0.12))
+    _detail_box("Окошко двери класса",Vector3(3.66,6.75,-15.0),Vector3(0.04,0.9,1.05),Color(0.22,0.39,0.49),0.15)
+    _detail_box("Ручка двери класса",Vector3(3.62,6.15,-16.0),Vector3(0.08,0.16,0.12),Color(0.78,0.66,0.38),0.7)
     # Leave the stair landing open between the upper corridor and the south wing.
     _add_box("Перегородка второго этажа слева", Vector3(-13,6.2,1.8), Vector3(15,4,0.25), wall)
     _add_box("Перегородка второго этажа справа", Vector3(13,6.2,1.8), Vector3(15,4,0.25), wall)
@@ -131,10 +137,10 @@ func _build_school_expansion() -> void:
     _add_box("Кабинет 203 — левая стена", Vector3(-10,6.2,10), Vector3(0.25,4,16), wall)
     _add_box("Кабинет 204 — правая стена", Vector3(10,6.2,10), Vector3(0.25,4,16), wall)
     _add_box("Туалет — перегородка", Vector3(15.5,6.2,16), Vector3(10,4,0.25), wall)
-    # Central ramp is the walkable staircase; the treads are visual overlays.
+    # Staircase shifted so the upper landing opens into the central corridor.
     var ramp := StaticBody3D.new()
     ramp.name = "Лестница между этажами"
-    ramp.position = Vector3(0,2.2,3.8)
+    ramp.position = Vector3(2.0,2.2,3.8)
     ramp.rotation.z = -0.45
     var ramp_mesh := MeshInstance3D.new()
     var ramp_box := BoxMesh.new()
@@ -149,11 +155,11 @@ func _build_school_expansion() -> void:
     ramp.add_child(ramp_collision)
     add_child(ramp)
     for i in range(15):
-        var x := 4.5 - float(i)*0.62
+        var x := 6.5 - float(i)*0.62
         var y := 0.25 + float(i)*0.29
-        _detail_box("Ступень лестницы", Vector3(x,y,3.8), Vector3(0.62,0.12,3.4), Color(0.57,0.49,0.39))
-    _add_box("Площадка лестницы — верх", Vector3(-5.3,4.3,3.8), Vector3(2.2,0.3,4.2), Color(0.58,0.53,0.45))
-    _add_box("Площадка лестницы — низ", Vector3(5.3,0.0,3.8), Vector3(2.2,0.3,4.2), Color(0.58,0.53,0.45))
+        _solid_detail_box("Ступень лестницы",Vector3(x,y,3.8),Vector3(0.62,0.16,3.4),Color(0.57,0.49,0.39))
+    _add_box("Площадка лестницы — верх, коридор",Vector3(-2.8,4.3,3.8),Vector3(2.2,0.3,4.2),Color(0.58,0.53,0.45))
+    _add_box("Площадка лестницы — низ, холл",Vector3(6.8,0.0,3.8),Vector3(2.2,0.3,4.2),Color(0.58,0.53,0.45))
     # Classroom 201: desks, chairs, blackboard and teacher's desk.
     _detail_box("Доска — класс 201", Vector3(-11.5,6.0,-8.55), Vector3(6.0,1.7,0.12), Color(0.08,0.18,0.17),0.1)
     _detail_box("Стол учителя — 201", Vector3(-11.5,4.95,-10.0), Vector3(3.0,0.18,1.2), Color(0.43,0.28,0.16))
@@ -161,8 +167,7 @@ func _build_school_expansion() -> void:
         for col in range(3):
             var x := -16.0 + float(col)*4.0
             var z := -18.0 + float(row)*2.8
-            _detail_box("Парта — класс 201", Vector3(x,4.95,z), Vector3(2.0,0.14,0.9), Color(0.56,0.38,0.22))
-            _detail_box("Стул — класс 201", Vector3(x,4.72,z+0.72), Vector3(0.85,0.12,0.72), Color(0.35,0.22,0.14))
+            _build_school_desk("Парта — класс 201",x,z,4.35)
     # Spawn classroom 202 with rows of school desks and a teacher's board.
     _detail_box("Доска — класс 202", Vector3(11.5,6.0,-8.55), Vector3(6.0,1.7,0.12), Color(0.08,0.18,0.17),0.1)
     _detail_box("Стол учителя — 202", Vector3(11.5,4.95,-10.0), Vector3(3.0,0.18,1.2), Color(0.43,0.28,0.16))
@@ -170,12 +175,11 @@ func _build_school_expansion() -> void:
         for col in range(3):
             var x := 8.0 + float(col)*4.0
             var z := -18.0 + float(row)*2.8
-            _detail_box("Парта — класс 202", Vector3(x,4.95,z), Vector3(2.0,0.14,0.9), Color(0.56,0.38,0.22))
-            _detail_box("Стул — класс 202", Vector3(x,4.72,z+0.72), Vector3(0.85,0.12,0.72), Color(0.35,0.22,0.14))
+            _build_school_desk("Парта — класс 202",x,z,4.35)
     # Signs, lockers, windows and lights make the floor read as a real school.
     for i in range(7):
         var x := -17.0 + float(i)*5.0
-        _detail_box("Шкафчики второго этажа", Vector3(x,5.55,0.65), Vector3(1.45,2.2,0.55), Color(0.24,0.35,0.39))
+        _solid_detail_box("Шкафчики второго этажа",Vector3(x,5.55,0.65),Vector3(1.45,2.2,0.55),Color(0.24,0.35,0.39))
         _detail_box("Дверца шкафчика второго этажа", Vector3(x,5.55,0.34), Vector3(1.3,2.0,0.05), Color(0.34,0.45,0.48))
     _detail_box("Табличка 201", Vector3(-3.62,6.6,-14), Vector3(0.05,0.55,1.3), trim)
     _detail_box("Табличка 202", Vector3(3.62,6.6,-14), Vector3(0.05,0.55,1.3), trim)
@@ -186,7 +190,10 @@ func _build_school_expansion() -> void:
     # First floor gets a corridor, side classrooms and a visible gym entrance.
     _add_box("Кабинет первого этажа — левая перегородка", Vector3(-16.0,2.0,-1.0), Vector3(0.25,4,13), wall)
     _add_box("Кабинет первого этажа — правая перегородка", Vector3(16.0,2.0,-1.0), Vector3(0.25,4,13), wall)
-    _add_box("Стена кабинета первого этажа", Vector3(8.0,2.0,-7.0), Vector3(16,4,0.25), wall)
+    _add_box("Стена кабинетов 1 этажа — участок 1",Vector3(0.75,2.0,-7.0),Vector3(1.5,4,0.25),wall)
+    _add_box("Стена кабинетов 1 этажа — участок 2",Vector3(5.5,2.0,-7.0),Vector3(1.5,4,0.25),wall)
+    _add_box("Стена кабинетов 1 этажа — участок 3",Vector3(10.5,2.0,-7.0),Vector3(3.0,4,0.25),wall)
+    _add_box("Стена кабинетов 1 этажа — участок 4",Vector3(15.25,2.0,-7.0),Vector3(1.5,4,0.25),wall)
     _add_box("Кабинет физики — перегородка", Vector3(8.0,2.0,7.0), Vector3(16,4,0.25), wall)
     _detail_box("Доска — кабинет физики", Vector3(8.0,3.0,-6.78), Vector3(5.0,1.5,0.12), Color(0.08,0.18,0.17))
     for row in range(2):
@@ -447,9 +454,16 @@ func _build_player() -> void:
         add_child(lamp)
 
 func _build_enemy() -> void:
-    enemy = Node3D.new()
+    enemy = CharacterBody3D.new()
     enemy.name = "Егор"
     enemy.position = Vector3(16,4.45,-15)
+    var enemy_collision := CollisionShape3D.new()
+    var enemy_shape := CapsuleShape3D.new()
+    enemy_shape.radius = 0.36
+    enemy_shape.height = 1.9
+    enemy_collision.shape = enemy_shape
+    enemy_collision.position.y = 0.95
+    enemy.add_child(enemy_collision)
     var shirt := _make_material(Color(0.18,0.24,0.32), 0.92)
     var trousers := _make_material(Color(0.12,0.14,0.17), 0.95)
     var skin := _make_material(Color(0.72,0.48,0.34), 0.88)
@@ -474,6 +488,14 @@ func _build_enemy() -> void:
     _add_capsule_part(enemy, Vector3(-0.2,0.12,-0.06), 0.17, 0.28, _make_material(Color(0.07,0.075,0.08), 0.94))
     _add_capsule_part(enemy, Vector3(0.2,0.12,-0.06), 0.17, 0.28, _make_material(Color(0.07,0.075,0.08), 0.94))
     add_child(enemy)
+    enemy.floor_snap_length = 0.55
+    enemy.floor_max_angle = deg_to_rad(48.0)
+    enemy_patrol_points = [
+        Vector3(13.5,4.45,-18.5),Vector3(8.0,4.45,-18.5),
+        Vector3(5.3,4.45,-15.0),Vector3(0.0,4.45,-15.0),
+        Vector3(0.0,4.45,-5.0),Vector3(0.0,4.45,0.0),
+        Vector3(-2.5,4.45,3.8),Vector3(0.0,4.45,0.0)
+    ]
 
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
@@ -796,18 +818,36 @@ func _physics_process(delta: float) -> void:
         player.velocity.y = 6.0
     player.move_and_slide()
     if enemy_active and is_instance_valid(enemy):
-        var can_see := _enemy_can_see_player()
+        var can_see := enemy_hunt_enabled and _enemy_can_see_player()
         if can_see:
             enemy_last_seen = player.global_position
             enemy_alerted = true
-        if enemy_alerted and can_see:
-            var to_target: Vector3 = enemy_last_seen - enemy.global_position
-            to_target.y = 0
-            if to_target.length() > 0.85:
-                enemy.look_at(Vector3(enemy_last_seen.x, enemy.global_position.y, enemy_last_seen.z))
-                enemy.global_position += to_target.normalized() * enemy_speed * delta
-            if enemy.global_position.distance_to(player.global_position) < 1.35:
-                _caught()
+        var target_position: Vector3
+        var move_speed := 2.45
+        if enemy_alerted and enemy_hunt_enabled:
+            target_position = enemy_last_seen
+            move_speed = enemy_speed
+        else:
+            target_position = enemy_patrol_points[enemy_patrol_index]
+            if Vector2(enemy.global_position.x-target_position.x,enemy.global_position.z-target_position.z).length() < 0.7:
+                enemy_patrol_index = (enemy_patrol_index+1) % enemy_patrol_points.size()
+                target_position = enemy_patrol_points[enemy_patrol_index]
+        var flat_target := Vector3(target_position.x-enemy.global_position.x,0.0,target_position.z-enemy.global_position.z)
+        if flat_target.length() > 0.35:
+            enemy.look_at(Vector3(target_position.x,enemy.global_position.y,target_position.z))
+            var move_direction := flat_target.normalized()
+            enemy.velocity.x = move_direction.x * move_speed
+            enemy.velocity.z = move_direction.z * move_speed
+        else:
+            enemy.velocity.x = move_toward(enemy.velocity.x,0.0,12.0*delta)
+            enemy.velocity.z = move_toward(enemy.velocity.z,0.0,12.0*delta)
+        if not enemy.is_on_floor():
+            enemy.velocity.y -= 20.0*delta
+        else:
+            enemy.velocity.y = minf(enemy.velocity.y,0.0)
+        enemy.move_and_slide()
+        if enemy_hunt_enabled and enemy.global_position.distance_to(player.global_position) < 1.35:
+            _caught()
 
 func _jump() -> void:
     if player.is_on_floor():
@@ -819,7 +859,7 @@ func _enemy_can_see_player() -> bool:
     if from.distance_to(to) > 24.0:
         return false
     var query := PhysicsRayQueryParameters3D.create(from, to)
-    query.exclude = [player.get_rid()]
+    query.exclude = [player.get_rid(),enemy.get_rid()]
     return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func _show_main_menu() -> void:
@@ -888,11 +928,13 @@ func _show_mode_menu() -> void:
 func _start_offline() -> void:
     menu_layer.queue_free()
     game_started = true
-    _message("2 ЭТАЖ — КЛАСС. Егор считает до 15... Беги!")
+    enemy_active = true
+    enemy_hunt_enabled = false
+    _message("Егор считает до 15 и патрулирует школьный коридор...")
     await get_tree().create_timer(15.0).timeout
     if game_started and not game_over:
-        enemy_active = true
-        _message("Егор закончил считать! Он ищет тебя!")
+        enemy_hunt_enabled = true
+        _message("Егор закончил считать! Теперь он ищет тебя!")
 
 func _update_target() -> void:
     interact_target = null
@@ -1110,27 +1152,52 @@ func _detail_box(n: String, p: Vector3, size: Vector3, color: Color, metal: floa
     add_child(node)
     return node
 
+func _solid_detail_box(n: String, p: Vector3, size: Vector3, color: Color, metal: float = 0.0) -> StaticBody3D:
+    var body := StaticBody3D.new()
+    body.name = n
+    body.position = p
+    var mesh_node := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    mesh_node.mesh = mesh
+    mesh_node.material_override = _make_material(color,0.78,metal)
+    mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    body.add_child(mesh_node)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
+    return body
+
+func _build_school_desk(n: String, x: float, z: float, floor_y: float) -> void:
+    var top_color := Color(0.57,0.39,0.24)
+    var frame_color := Color(0.24,0.28,0.29)
+    var seat_color := Color(0.40,0.25,0.16)
+    _solid_detail_box(n+" — столешница",Vector3(x,floor_y+0.86,z),Vector3(1.75,0.14,0.95),top_color)
+    for dx in [-0.73,0.73]:
+        for dz in [-0.34,0.34]:
+            _solid_detail_box(n+" — ножка",Vector3(x+dx,floor_y+0.43,z+dz),Vector3(0.09,0.86,0.09),frame_color,0.55)
+    _solid_detail_box(n+" — сиденье",Vector3(x,floor_y+0.48,z+1.05),Vector3(0.92,0.12,0.78),seat_color)
+    _solid_detail_box(n+" — спинка",Vector3(x,floor_y+0.91,z+1.43),Vector3(0.92,0.78,0.12),seat_color)
+
 func _build_school_details() -> void:
     var wood := Color(0.42,0.25,0.14)
     var wood_top := Color(0.58,0.39,0.24)
     var steel := Color(0.28,0.31,0.34)
     var glass := _make_material(Color(0.22,0.42,0.55,0.58), 0.18, 0.18)
     glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    # Classroom desks, metal legs and chairs.
+    # First-floor desks use realistic proportions and solid collision.
     for row in range(3):
         for col in range(3):
-            var x := -13.0 + float(col) * 4.0
-            var z := -15.0 + float(row) * 4.0
-            _detail_box("Столешница", Vector3(x,0.92,z), Vector3(2.1,0.14,1.05), wood_top)
-            for dx in [-0.85,0.85]:
-                for dz in [-0.36,0.36]:
-                    _detail_box("Ножка парты", Vector3(x+dx,0.44,z+dz), Vector3(0.09,0.88,0.09), steel, 0.55)
-            _detail_box("Сиденье стула", Vector3(x,0.48,z+1.05), Vector3(0.9,0.12,0.72), wood)
-            _detail_box("Спинка стула", Vector3(x,0.92,z+1.36), Vector3(0.9,0.82,0.1), wood)
+            var x := -13.0 + float(col)*4.0
+            var z := -15.0 + float(row)*4.0
+            _build_school_desk("Парта 1 этажа",x,z,0.0)
     # Lockers in the hallway with doors, vents and handles.
     for i in range(7):
         var x := -17.0 + float(i) * 2.0
-        _detail_box("Школьный шкафчик", Vector3(x,1.25,-1.0), Vector3(1.65,2.5,0.72), Color(0.22,0.32,0.36), 0.25)
+        _solid_detail_box("Школьный шкафчик",Vector3(x,1.25,-1.0),Vector3(1.65,2.5,0.72),Color(0.22,0.32,0.36),0.25)
         _detail_box("Дверца шкафчика", Vector3(x,1.25,-0.61), Vector3(1.48,2.32,0.06), Color(0.32,0.43,0.47), 0.2)
         _detail_box("Ручка шкафчика", Vector3(x+0.48,1.28,-0.54), Vector3(0.06,0.18,0.05), Color(0.76,0.72,0.58), 0.75)
         for vent in range(3):

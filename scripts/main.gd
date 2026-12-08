@@ -42,6 +42,8 @@ var vase_dropped := false
 var ball_cut := false
 var door_out_open := false
 var ending_choice := ""
+var interaction_message := ""
+var interaction_message_timer := 0.0
 
 func _ready() -> void:
     _build_world()
@@ -606,11 +608,14 @@ func _input(event: InputEvent) -> void:
     elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
     if not game_started or game_over:
         return
     _update_target()
-    if enemy_active and enemy_alerted and not _enemy_can_see_player():
+    if interaction_message_timer > 0.0:
+        interaction_message_timer = maxf(0.0, interaction_message_timer - delta)
+        prompt_label.text = interaction_message
+    elif enemy_active and enemy_alerted and not _enemy_can_see_player():
         prompt_label.text = "Егор: «Где же ты? Если найду — тебе конец!»"
     else:
         prompt_label.text = current_hint
@@ -744,7 +749,7 @@ func _update_target() -> void:
         if not is_instance_valid(item) or item.get_meta("taken", false):
             continue
         var dist := player.global_position.distance_to(item.global_position)
-        if dist < best and _player_can_reach_item(item):
+        if dist < best:
             best = dist
             interact_target = item
             current_hint = "Действие: " + item.name
@@ -882,8 +887,10 @@ func _mark(id: String) -> String:
     return "✓" if inventory.has(id) else "—"
 
 func _message(t: String) -> void:
-    if status_label:
-        status_label.text = t
+    interaction_message = t
+    interaction_message_timer = 3.0
+    if is_instance_valid(prompt_label):
+        prompt_label.text = t
 
 func _restart_game() -> void:
     get_tree().reload_current_scene()

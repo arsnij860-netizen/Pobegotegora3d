@@ -112,7 +112,7 @@ func _build_world() -> void:
     _add_box("Крыша школы",Vector3(0,8.45,0),Vector3(42,0.3,46),Color(0.34,0.38,0.40))
     # Наружные стены обоих этажей. Главный и запасной выходы оставлены настоящими проёмами.
     for floor_y in [0.0,4.2]:
-        var cy := floor_y + 2.0
+        var cy: float = floor_y + 2.0
         _add_box("Наружная стена — запад",Vector3(-20.8,cy,0),Vector3(0.4,4.0,46),wall_color)
         _add_box("Наружная стена — восток",Vector3(20.8,cy,0),Vector3(0.4,4.0,46),wall_color)
         if floor_y == 0.0:
@@ -233,7 +233,7 @@ func _wall_x_piece(n: String,x: float,center_y: float,z_start: float,z_end: floa
         return
     _add_box(n,Vector3(x,center_y,(z_start+z_end)*0.5),Vector3(0.28,4.0,length),c)
     for side in [-1.0,1.0]:
-        var face_x := x+side*0.151
+        var face_x: float = x+side*0.151
         _detail_box("Обои — "+n,Vector3(face_x,center_y+0.88,(z_start+z_end)*0.5),Vector3(0.025,2.18,maxf(0.05,length-0.04)),Color(0.88,0.85,0.77))
         _detail_box("Нижняя панель — "+n,Vector3(face_x,center_y-1.18,(z_start+z_end)*0.5),Vector3(0.035,1.45,maxf(0.05,length-0.04)),Color(0.31,0.45,0.45))
         _detail_box("Плинтус — "+n,Vector3(face_x,center_y-1.88,(z_start+z_end)*0.5),Vector3(0.05,0.16,maxf(0.05,length-0.04)),Color(0.22,0.29,0.30))
@@ -263,7 +263,7 @@ func _wall_z_piece(n: String,center_y: float,z: float,x_start: float,x_end: floa
         return
     _add_box(n,Vector3((x_start+x_end)*0.5,center_y,z),Vector3(length,4.0,0.28),c)
     for side in [-1.0,1.0]:
-        var face_z := z+side*0.151
+        var face_z: float = z+side*0.151
         _detail_box("Обои — "+n,Vector3((x_start+x_end)*0.5,center_y+0.88,face_z),Vector3(maxf(0.05,length-0.04),2.18,0.025),Color(0.88,0.85,0.77))
         _detail_box("Нижняя панель — "+n,Vector3((x_start+x_end)*0.5,center_y-1.18,face_z),Vector3(maxf(0.05,length-0.04),1.45,0.035),Color(0.31,0.45,0.45))
         _detail_box("Плинтус — "+n,Vector3((x_start+x_end)*0.5,center_y-1.88,face_z),Vector3(maxf(0.05,length-0.04),0.16,0.05),Color(0.22,0.29,0.30))

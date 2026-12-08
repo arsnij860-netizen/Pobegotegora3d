@@ -15,6 +15,7 @@ var gym_key_item: Node3D
 var enemy_active := false
 var enemy_speed := 4.2
 var game_started := false
+var look_sensitivity := MOUSE_SENS
 var sprinting := false
 var crouching := false
 var stamina := 100.0
@@ -1146,8 +1147,8 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
     if not game_started or game_over:
         return
-    camera.rotation.x = clamp(camera.rotation.x - look_delta.y * MOUSE_SENS, -1.35, 1.35)
-    player.rotation.y -= look_delta.x * MOUSE_SENS
+    camera.rotation.x = clamp(camera.rotation.x - look_delta.y * look_sensitivity, -1.35, 1.35)
+    player.rotation.y -= look_delta.x * look_sensitivity
     look_delta = Vector2.ZERO
     var axis := move_axis
     if Input.is_key_pressed(KEY_W): axis.y -= 1
@@ -1334,10 +1335,57 @@ func _show_main_menu() -> void:
 func _show_settings() -> void:
     var dialog := AcceptDialog.new()
     dialog.title = "НАСТРОЙКИ"
-    dialog.dialog_text = "Управление: левый джойстик — движение, правая часть экрана — обзор. СПРИНТ — ускорение, ПРЫЖОК — прыжок. Чувствительность камеры и качество графики можно будет настроить в следующем обновлении."
-    dialog.ok_button_text = "ПОНЯТНО"
+    dialog.dialog_text = ""
+    dialog.ok_button_text = "ГОТОВО"
+    var layout := VBoxContainer.new()
+    layout.custom_minimum_size = Vector2(420,220)
+    dialog.add_child(layout)
+    var sensitivity_label := Label.new()
+    sensitivity_label.text = "Чувствительность камеры"
+    layout.add_child(sensitivity_label)
+    var sensitivity := HSlider.new()
+    sensitivity.min_value = 0.001
+    sensitivity.max_value = 0.008
+    sensitivity.step = 0.0005
+    sensitivity.value = look_sensitivity
+    sensitivity.value_changed.connect(func(value: float): look_sensitivity = value)
+    layout.add_child(sensitivity)
+    var quality_label := Label.new()
+    quality_label.text = "Качество графики"
+    layout.add_child(quality_label)
+    var quality := OptionButton.new()
+    quality.add_item("Низкое")
+    quality.add_item("Среднее")
+    quality.add_item("Высокое")
+    quality.select(1)
+    quality.item_selected.connect(_apply_graphics_quality)
+    layout.add_child(quality)
+    var volume_label := Label.new()
+    volume_label.text = "Общая громкость"
+    layout.add_child(volume_label)
+    var volume := HSlider.new()
+    volume.min_value = 0.0
+    volume.max_value = 1.0
+    volume.step = 0.05
+    volume.value = 0.8
+    volume.value_changed.connect(func(value: float):
+        var bus_index := AudioServer.get_bus_index("Master")
+        if bus_index >= 0:
+            AudioServer.set_bus_volume_db(bus_index,linear_to_db(maxf(value,0.001)))
+    )
+    layout.add_child(volume)
     add_child(dialog)
-    dialog.popup_centered(Vector2i(560,260))
+    dialog.popup_centered(Vector2i(520,360))
+
+
+func _apply_graphics_quality(level: int) -> void:
+    get_viewport().msaa_3d = Viewport.MSAA_DISABLED if level == 0 else (Viewport.MSAA_2X if level == 1 else Viewport.MSAA_4X)
+    var world_env := get_node_or_null("WorldEnvironment") as WorldEnvironment
+    if world_env and world_env.environment:
+        world_env.environment.fog_enabled = level > 0
+    for node in get_children():
+        if node is DirectionalLight3D:
+            node.shadow_enabled = level >= 2
 
 
 func _show_authors() -> void:

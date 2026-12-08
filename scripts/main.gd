@@ -11,6 +11,10 @@ var enemy_patrol_index := 0
 var enemy_hunt_enabled := false
 var enemy_avoid_direction := Vector3.ZERO
 var enemy_avoid_timer := 0.0
+var enemy_navigation := AStar3D.new()
+var enemy_path: PackedVector3Array = []
+var enemy_path_index := 0
+var enemy_path_timer := 0.0
 var gym_key_item: Node3D
 var enemy_active := false
 var enemy_speed := 4.2
@@ -90,68 +94,192 @@ func _ready() -> void:
     _build_world()
     _build_player()
     _build_enemy()
+    _build_enemy_navigation()
     _build_ui()
     _show_main_menu()
 
 func _build_world() -> void:
-    _add_box("Школьный пол", Vector3(0,-0.25,0), Vector3(42,0.5,46), Color(0.58,0.55,0.48))
-    # Upper floor / ceiling split into sections; central stairwell remains open.
-    var upper_floor := Color(0.91,0.9,0.85)
-    _add_box("Перекрытие второго этажа — север", Vector3(0,4.2,-9.6), Vector3(42,0.3,26.8), upper_floor)
-    _add_box("Перекрытие второго этажа — юг", Vector3(0,4.2,15.0), Vector3(42,0.3,16.0), upper_floor)
-    _add_box("Перекрытие второго этажа — запад", Vector3(-14.5,4.2,3.8), Vector3(13.0,0.3,5.6), upper_floor)
-    _add_box("Перекрытие второго этажа — восток", Vector3(14.5,4.2,3.8), Vector3(13.0,0.3,5.6), upper_floor)
-    _add_box("Левая стена", Vector3(-21,2,0), Vector3(0.4,4,46), Color(0.78,0.76,0.69))
-    _add_box("Правая стена", Vector3(21,2,0), Vector3(0.4,4,46), Color(0.55,0.57,0.59))
-    _add_box("Задняя стена", Vector3(0,2,-23), Vector3(42,4,0.4), Color(0.55,0.57,0.59))
-    _add_box("Передняя стена слева", Vector3(-11.5,2,23), Vector3(19,4,0.4), Color(0.55,0.57,0.59))
-    _add_box("Передняя стена справа", Vector3(11.5,2,23), Vector3(19,4,0.4), Color(0.55,0.57,0.59))
-    # Start classroom, corridor, gym and school yard are distinct zones.
-    _add_box("Перегородка класса — северная", Vector3(7,2,-20.5), Vector3(0.35,5.0,5.0), Color(0.72,0.7,0.63))
-    _add_box("Перегородка класса — южная", Vector3(7,2,-9.0), Vector3(0.35,5.0,12.0), Color(0.72,0.7,0.63))
-    _add_box("Стена спортзала — левая часть",Vector3(-13.025,2,8),Vector3(7.95,4,0.35),Color(0.48,0.5,0.52))
-    _add_box("Стена спортзала — правая часть",Vector3(-2.975,2,8),Vector3(7.95,4,0.35),Color(0.48,0.5,0.52))
-    gym_door_barrier = _add_box("Запертая дверь спортзала",Vector3(-8.0,1.5,8.2),Vector3(2.1,3.0,0.18),Color(0.30,0.22,0.16))
-    yard_door_barrier = _add_box("Запертая дверь во двор", Vector3(0,2,22.7), Vector3(5,4,0.3), Color(0.25,0.32,0.38))
-    boards_barrier = _add_box("Доски на проходе", Vector3(0,1.35,19.5), Vector3(4.5,2.7,0.18), Color(0.38,0.22,0.12))
-    _add_box("Двор", Vector3(0,-0.55,31), Vector3(42,0.4,18), Color(0.22,0.28,0.22))
-    _add_box("Небо над двором", Vector3(0,18,31), Vector3(80,0.2,80), Color(0.25,0.34,0.43))
-    _add_box("Учительский стол", Vector3(-5,0.65,-7), Vector3(3.2,1.3,1.3), Color(0.34,0.2,0.12))
-    _add_box("Спортивная площадка", Vector3(-8,-0.05,13), Vector3(14,0.2,8), Color(0.16,0.24,0.31))
+    # Новая двухэтажная схема: центральный коридор, помещения по обеим сторонам,
+    # отдельный спортблок и лестничный холл. Геометрия создаётся один раз.
+    var floor_tile := Color(0.69,0.68,0.63)
+    var wall_color := Color(0.76,0.75,0.69)
+    _add_box("Пол первого этажа",Vector3(0,-0.25,0),Vector3(42,0.5,46),floor_tile)
+    # Второй этаж разбит на четыре плиты: в центре оставлен проём лестницы.
+    _add_box("Пол второго этажа — север",Vector3(0,4.2,-11.5),Vector3(42,0.3,23),Color(0.83,0.81,0.75))
+    _add_box("Пол второго этажа — юг",Vector3(0,4.2,15.0),Vector3(42,0.3,16),Color(0.83,0.81,0.75))
+    _add_box("Пол второго этажа — запад у лестницы",Vector3(-12,4.2,3.5),Vector3(18,0.3,7),Color(0.83,0.81,0.75))
+    _add_box("Пол второго этажа — восток у лестницы",Vector3(12,4.2,3.5),Vector3(18,0.3,7),Color(0.83,0.81,0.75))
+    _add_box("Крыша школы",Vector3(0,8.45,0),Vector3(42,0.3,46),Color(0.34,0.38,0.40))
+    # Наружные стены обоих этажей. Главный и запасной выходы оставлены настоящими проёмами.
+    for floor_y in [0.0,4.2]:
+        var cy := floor_y + 2.0
+        _add_box("Наружная стена — запад",Vector3(-20.8,cy,0),Vector3(0.4,4.0,46),wall_color)
+        _add_box("Наружная стена — восток",Vector3(20.8,cy,0),Vector3(0.4,4.0,46),wall_color)
+        if floor_y == 0.0:
+            _wall_z_segments("Фасад — главный вход",cy,22.8,-20.8,20.8,0.0,4.4,wall_color)
+            _wall_z_segments("Задний фасад",cy,-22.8,-20.8,20.8,0.0,3.0,wall_color)
+        else:
+            _add_box("Фасад второго этажа",Vector3(0,cy,22.8),Vector3(41.6,4.0,0.4),wall_color)
+            _add_box("Задняя стена второго этажа",Vector3(0,cy,-22.8),Vector3(41.6,4.0,0.4),wall_color)
+    # Центральный коридор. Стеновые участки строятся отдельно от дверных проёмов.
+    _wall_x_segments("Коридор первого этажа — запад", -3.4,2.0,-22.6,22.6,[-1.0,14.0],2.2,wall_color)
+    _wall_x_segments("Коридор первого этажа — восток", 3.4,2.0,-22.6,22.6,[-5.0,14.0],2.2,wall_color)
+    _wall_x_segments("Коридор второго этажа — запад", -3.4,6.2,-22.6,22.6,[-15.0,12.0],2.5,wall_color)
+    _wall_x_segments("Коридор второго этажа — восток", 3.4,6.2,-22.6,22.6,[-15.0,12.0],2.5,wall_color)
+    # Перегородки между кабинетами. Двери обращены к внутренней стороне каждого крыла.
+    for floor_y in [0.0,4.2]:
+        var cy := floor_y + 2.0
+        _wall_z_segments("Западное крыло — северная перегородка",cy,-9.0,-20.6,-3.55,-5.0,1.9,wall_color)
+        _wall_z_segments("Западное крыло — южная перегородка",cy,8.0,-20.6,-3.55,-8.0,2.1,wall_color)
+        _wall_z_segments("Восточное крыло — северная перегородка",cy,-9.0,3.55,20.6,5.0,1.9,wall_color)
+        _wall_z_segments("Восточное крыло — южная перегородка",cy,8.0,3.55,20.6,5.0,2.1,wall_color)
+    # Спортзал — отдельное помещение с широким дверным проёмом.
+    _wall_z_segments("Спортзал — стена у коридора",2.0,8.0,-20.6,-3.55,-8.0,2.1,wall_color)
+    gym_door_barrier = _add_box("Запертая дверь спортзала",Vector3(-8.0,1.5,8.12),Vector3(2.1,3.0,0.16),Color(0.30,0.22,0.16))
+    class_door_barrier = _add_box("Запертая дверь стартового класса",Vector3(3.8,6.2,-15.0),Vector3(0.18,3.5,2.5),Color(0.30,0.20,0.13))
+    _detail_box("Окошко двери класса",Vector3(3.68,6.75,-15.0),Vector3(0.035,0.9,1.05),Color(0.22,0.39,0.49),0.08)
+    _detail_box("Ручка двери класса",Vector3(3.58,6.15,-16.0),Vector3(0.07,0.16,0.12),Color(0.78,0.66,0.38),0.4)
+    yard_door_barrier = _add_box("Запертая дверь во двор",Vector3(0,2.0,22.72),Vector3(4.4,3.7,0.16),Color(0.25,0.32,0.38))
+    boards_barrier = _add_box("Старый проход без досок",Vector3(0,1.0,19.5),Vector3(0.1,0.1,0.1),Color(0.38,0.22,0.12))
+    # Реальная лестница с непрерывной наклонной коллизией и видимыми ступенями.
+    var stair_body := StaticBody3D.new()
+    stair_body.name = "Лестница — несущий наклонный марш"
+    stair_body.position = Vector3(0,2.05,3.5)
+    stair_body.rotation.x = 0.54
+    var stair_mesh := MeshInstance3D.new()
+    var stair_box := BoxMesh.new()
+    stair_box.size = Vector3(3.35,0.28,8.4)
+    stair_mesh.mesh = stair_box
+    stair_mesh.material_override = _make_material(Color(0.56,0.52,0.45),0.9)
+    stair_body.add_child(stair_mesh)
+    var stair_collision := CollisionShape3D.new()
+    var stair_shape := BoxShape3D.new()
+    stair_shape.size = Vector3(3.35,0.28,8.4)
+    stair_collision.shape = stair_shape
+    stair_body.add_child(stair_collision)
+    add_child(stair_body)
+    for i in range(15):
+        var step_z := 6.55-float(i)*0.43
+        var step_y := 0.20+float(i)*0.28
+        _detail_box("Ступень лестницы",Vector3(0,step_y,step_z),Vector3(3.25,0.055,0.20),Color(0.73,0.69,0.61),0.025)
+    for side in [-1.0,1.0]:
+        _solid_detail_box("Лестница — ограждение",Vector3(side*1.82,2.15,3.5),Vector3(0.10,3.9,8.2),Color(0.22,0.28,0.29),0.18)
+        _solid_detail_box("Лестница — поручень",Vector3(side*1.82,3.0,3.5),Vector3(0.16,0.14,8.2),Color(0.42,0.29,0.18),0.2)
+    # Оформление стен: панели, обои и плинтусы добавляются только на целые участки,
+    # поэтому отделка физически не заходит на дверные проёмы.
+    _build_clean_wall_details()
+    # Окна и рамы на внешних фасадах.
+    for z in [-17.0,-9.0,-1.0,7.0,15.0]:
+        _detail_box("Окно первого этажа — стекло",Vector3(-20.57,2.45,z),Vector3(0.035,1.75,3.5),Color(0.25,0.46,0.58),0.04)
+        _detail_box("Окно первого этажа — рама",Vector3(-20.48,2.45,z),Vector3(0.07,1.92,3.68),Color(0.88,0.89,0.85),0.04)
+        _detail_box("Окно второго этажа — стекло",Vector3(20.57,6.65,z),Vector3(0.035,1.75,3.5),Color(0.25,0.46,0.58),0.04)
+        _detail_box("Окно второго этажа — рама",Vector3(20.48,6.65,z),Vector3(0.07,1.92,3.68),Color(0.88,0.89,0.85),0.04)
+    # Светильники, вывески и классные доски.
+    for floor_y in [0.0,4.2]:
+        for z in [-18.0,-10.0,-2.0,10.0,18.0]:
+            _detail_box("Потолочный светильник",Vector3(0,floor_y+3.82,z),Vector3(2.2,0.06,0.72),Color(0.95,0.95,0.88),0.04)
+    _detail_box("Табличка — кабинет 21",Vector3(3.58,7.2,-18.0),Vector3(0.05,0.42,1.4),Color(0.72,0.59,0.34),0.04)
+    _detail_box("Доска — кабинет 21",Vector3(10.0,6.8,-21.95),Vector3(5.2,1.4,0.08),Color(0.06,0.17,0.15),0.05)
+    _detail_box("Доска — компьютерный кабинет",Vector3(15.0,6.8,8.05),Vector3(5.0,1.35,0.08),Color(0.06,0.17,0.15),0.05)
+    _detail_box("Доска — кабинет труда",Vector3(-15.0,2.7,-7.95),Vector3(5.0,1.3,0.08),Color(0.06,0.17,0.15),0.05)
+    _detail_box("Табличка — столовая",Vector3(3.58,2.8,-5.0),Vector3(0.05,0.42,1.5),Color(0.72,0.59,0.34),0.04)
+    # Уличная территория и все существующие квестовые объекты.
+    _add_box("Двор",Vector3(0,-0.55,31),Vector3(42,0.4,18),Color(0.22,0.28,0.22))
     _build_vase_model(Vector3(16,4.35,-18))
     _add_item("Баскетбольный мяч",Vector3(-9,0.55,12),"basketball",Color(0.85,0.31,0.08))
-    _add_box("Вертолёт-площадка", Vector3(-10,0.05,29), Vector3(7,0.2,5), Color(0.25,0.27,0.28))
-    _add_box("Снегоуборщик-площадка", Vector3(10,0.05,29), Vector3(7,0.2,5), Color(0.28,0.3,0.22))
-    _add_item("Ключ от класса", Vector3(11,4.85,-13), "key_class", Color(1,0.82,0.12))
-    _add_item("Ключ из вазы", Vector3(16,4.95,-18), "key_vase", Color(1,0.82,0.12))
-    _add_item("Ножницы", Vector3(-5,1.45,-7), "scissors", Color(0.72,0.78,0.82))
+    _add_item("Ключ от класса",Vector3(10,4.92,-18),"key_class",Color(1,0.82,0.12))
+    _add_item("Ключ из вазы",Vector3(16,4.95,-18),"key_vase",Color(1,0.82,0.12))
+    _add_item("Ножницы",Vector3(15,5.08,16),"scissors",Color(0.72,0.78,0.82))
     _add_item("Ключ спортзала",Vector3(-9,0.55,12),"key_gym",Color(1,0.82,0.12))
     gym_key_item = world_items.back()
     gym_key_item.visible = false
     gym_key_item.set_meta("taken",true)
-    _add_item("Лопасти вертолёта", Vector3(-12,5.6,28), "heli_blades", Color(0.7,0.72,0.75))
-    _add_item("Ключ вертолёта", Vector3(-8,5.5,30), "heli_key", Color(1,0.82,0.12))
-    _add_item("Колёса снегоуборщика", Vector3(8,0.5,28), "snow_wheels", Color(0.16,0.16,0.17))
-    _add_item("Двигатель", Vector3(12,0.6,28), "snow_engine", Color(0.48,0.5,0.52))
-    _add_item("Ключ снегоуборщика", Vector3(10,0.5,32), "snow_key", Color(1,0.82,0.12))
-    _add_item("Лом из шкафчика", Vector3(-17,0.65,-1), "crowbar", Color(0.48,0.52,0.56))
-    _add_item("Доски на проходе", Vector3(0,1.3,18.4), "boards", Color(0.48,0.29,0.16))
-    _add_item("Ключ в кустах", Vector3(13.2,0.45,32.2), "key_bush", Color(1,0.82,0.12))
-    _add_item("Ключ на крыше", Vector3(-9,5.5,31.5), "key_roof", Color(1,0.82,0.12))
-    _add_item("Ключ комнаты", Vector3(0,0.5,21.2), "exit_key", Color(1,0.82,0.12))
-    # Build one clean school layout. Older overlapping decoration passes were
-    # removed: they placed extra desks, coat racks and fake doors in walkways.
-    _build_school_expansion()
-    _build_clean_school_finishes()
+    _add_item("Лопасти вертолёта",Vector3(-12,5.6,28),"heli_blades",Color(0.7,0.72,0.75))
+    _add_item("Ключ вертолёта",Vector3(-8,5.5,30),"heli_key",Color(1,0.82,0.12))
+    _add_item("Колёса снегоуборщика",Vector3(8,0.5,28),"snow_wheels",Color(0.16,0.16,0.17))
+    _add_item("Двигатель",Vector3(12,0.6,28),"snow_engine",Color(0.48,0.5,0.52))
+    _add_item("Ключ снегоуборщика",Vector3(10,0.5,32),"snow_key",Color(1,0.82,0.12))
+    _add_item("Лом из шкафчика",Vector3(-17,0.65,-1),"crowbar",Color(0.48,0.52,0.56))
+    _add_item("Доски на проходе",Vector3(0,1.3,18.4),"boards",Color(0.48,0.29,0.16))
+    _add_item("Ключ в кустах",Vector3(13.2,0.45,32.2),"key_bush",Color(1,0.82,0.12))
+    _add_item("Ключ на крыше",Vector3(-9,5.5,31.5),"key_roof",Color(1,0.82,0.12))
+    _add_item("Ключ комнаты",Vector3(-3,0.5,17),"exit_key",Color(1,0.82,0.12))
     _build_car_model(Vector3(-5.0,0.0,37.0))
     _build_roof_access()
     _build_bushes()
     _build_snowy_street()
-    _build_reworked_school_map()
     _build_campaign_map()
     _configure_campaign_items()
 
 
+func _wall_x_segments(n: String,x: float,center_y: float,z_min: float,z_max: float,gaps: Array,gap_width: float,c: Color) -> void:
+    var cursor := z_min
+    for gap in gaps:
+        var g := float(gap)
+        var start := g-gap_width*0.5
+        if start > cursor+0.08:
+            _wall_x_piece(n,x,center_y,cursor,start,c)
+        _door_frame_x(x,center_y,g,gap_width)
+        cursor = g+gap_width*0.5
+    if z_max > cursor+0.08:
+        _wall_x_piece(n,x,center_y,cursor,z_max,c)
+
+
+func _wall_x_piece(n: String,x: float,center_y: float,z_start: float,z_end: float,c: Color) -> void:
+    var length := z_end-z_start
+    if length <= 0.08:
+        return
+    _add_box(n,Vector3(x,center_y,(z_start+z_end)*0.5),Vector3(0.28,4.0,length),c)
+    for side in [-1.0,1.0]:
+        var face_x := x+side*0.151
+        _detail_box("Обои — "+n,Vector3(face_x,center_y+0.88,(z_start+z_end)*0.5),Vector3(0.025,2.18,maxf(0.05,length-0.04)),Color(0.88,0.85,0.77))
+        _detail_box("Нижняя панель — "+n,Vector3(face_x,center_y-1.18,(z_start+z_end)*0.5),Vector3(0.035,1.45,maxf(0.05,length-0.04)),Color(0.31,0.45,0.45))
+        _detail_box("Плинтус — "+n,Vector3(face_x,center_y-1.88,(z_start+z_end)*0.5),Vector3(0.05,0.16,maxf(0.05,length-0.04)),Color(0.22,0.29,0.30))
+        _detail_box("Молдинг — "+n,Vector3(face_x,center_y-0.42,(z_start+z_end)*0.5),Vector3(0.05,0.08,maxf(0.05,length-0.04)),Color(0.72,0.61,0.42))
+
+
+func _door_frame_x(x: float,center_y: float,z: float,width: float) -> void:
+    var trim := Color(0.25,0.29,0.29)
+    for dz in [-width*0.5,width*0.5]:
+        _detail_box("Дверная коробка — стойка",Vector3(x,center_y,z+dz),Vector3(0.36,3.55,0.14),trim,0.025)
+    _detail_box("Дверная коробка — верх",Vector3(x,center_y+1.78,z),Vector3(0.36,0.14,width+0.14),Color(0.55,0.39,0.23),0.025)
+
+
+func _wall_z_segments(n: String,center_y: float,z: float,x_min: float,x_max: float,gap_x: float,gap_width: float,c: Color) -> void:
+    var start := gap_x-gap_width*0.5
+    var finish := gap_x+gap_width*0.5
+    if start > x_min+0.08:
+        _wall_z_piece(n,center_y,z,x_min,start,c)
+    if finish < x_max-0.08:
+        _wall_z_piece(n,center_y,z,finish,x_max,c)
+    _door_frame_z(z,center_y,gap_x,gap_width)
+
+
+func _wall_z_piece(n: String,center_y: float,z: float,x_start: float,x_end: float,c: Color) -> void:
+    var length := x_end-x_start
+    if length <= 0.08:
+        return
+    _add_box(n,Vector3((x_start+x_end)*0.5,center_y,z),Vector3(length,4.0,0.28),c)
+    for side in [-1.0,1.0]:
+        var face_z := z+side*0.151
+        _detail_box("Обои — "+n,Vector3((x_start+x_end)*0.5,center_y+0.88,face_z),Vector3(maxf(0.05,length-0.04),2.18,0.025),Color(0.88,0.85,0.77))
+        _detail_box("Нижняя панель — "+n,Vector3((x_start+x_end)*0.5,center_y-1.18,face_z),Vector3(maxf(0.05,length-0.04),1.45,0.035),Color(0.31,0.45,0.45))
+        _detail_box("Плинтус — "+n,Vector3((x_start+x_end)*0.5,center_y-1.88,face_z),Vector3(maxf(0.05,length-0.04),0.16,0.05),Color(0.22,0.29,0.30))
+
+
+func _door_frame_z(z: float,center_y: float,x: float,width: float) -> void:
+    var trim := Color(0.25,0.29,0.29)
+    for dx in [-width*0.5,width*0.5]:
+        _detail_box("Дверная коробка — стойка",Vector3(x+dx,center_y,z),Vector3(0.14,3.55,0.36),trim,0.025)
+    _detail_box("Дверная коробка — верх",Vector3(x,center_y+1.78,z),Vector3(width+0.14,0.14,0.36),Color(0.55,0.39,0.23),0.025)
+
+
+func _build_clean_wall_details() -> void:
+    # Smooth, continuous floor and ceiling edges; the corridor remains uncluttered.
+    for floor_y in [0.0,4.2]:
+        for z in [-18.0,-10.0,-2.0,10.0,18.0]:
+            _detail_box("Потолочная панель — свет",Vector3(-12.0,floor_y+3.9,z),Vector3(2.2,0.05,0.72),Color(0.95,0.95,0.89),0.03)
+            _detail_box("Потолочная панель — свет",Vector3(12.0,floor_y+3.9,z),Vector3(2.2,0.05,0.72),Color(0.95,0.95,0.89),0.03)
 func _configure_campaign_items() -> void:
     if is_instance_valid(boards_barrier):
         boards_barrier.queue_free()

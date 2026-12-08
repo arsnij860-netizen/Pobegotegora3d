@@ -1097,9 +1097,9 @@ func _build_car_model(origin: Vector3) -> void:
 
 func _build_roof_access() -> void:
     _add_box("Площадка на крыше", Vector3(-10,4.85,29), Vector3(11,0.35,9), Color(0.34,0.37,0.38))
-    for i in range(1,9):
+    for i in range(1,17):
         var step := float(i)
-        _add_box("Ступень на крышу", Vector3(-15.0 + step*0.58, step*0.57,29), Vector3(0.85,0.18,2.6), Color(0.32,0.34,0.36))
+        _add_box("Ступень на крышу", Vector3(-15.0 + step*0.38, step*0.29,29), Vector3(0.52,0.16,2.6), Color(0.32,0.34,0.36))
 
 func _build_bushes() -> void:
     for p in [Vector3(12.1,0.55,31.7),Vector3(13.5,0.55,31.5),Vector3(14.4,0.55,32.5),Vector3(12.5,0.55,33.2)]:

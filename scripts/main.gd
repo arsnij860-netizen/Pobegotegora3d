@@ -90,6 +90,7 @@ func _build_world() -> void:
     _build_school_details()
     _build_school_expansion()
     _build_school_people()
+    _build_first_floor_reference()
     _build_wall_finishes()
     _build_car_model(Vector3(-5.0,0.0,37.0))
     _build_roof_access()
@@ -185,6 +186,64 @@ func _build_school_expansion() -> void:
             var z := -3.0 + float(row)*3.0
             _detail_box("Стол — кабинет физики", Vector3(x,0.95,z), Vector3(1.8,0.14,0.9), Color(0.56,0.38,0.22))
             _detail_box("Стул — кабинет физики", Vector3(x,0.52,z+0.7), Vector3(0.8,0.12,0.7), Color(0.35,0.22,0.14))
+
+func _build_first_floor_reference() -> void:
+    # First-floor entrance and coatroom, based on the user's school photos.
+    var cream := Color(0.88,0.84,0.75)
+    var wood := Color(0.56,0.34,0.19)
+    var wood_light := Color(0.68,0.45,0.27)
+    var dark_metal := Color(0.12,0.14,0.15)
+    var steel := Color(0.48,0.51,0.52)
+    var glass := Color(0.43,0.63,0.72)
+    # Reception counter on the right side of the entrance corridor.
+    _detail_box("Приёмная — деревянная стойка",Vector3(14.8,0.72,7.8),Vector3(5.2,1.44,1.05),wood)
+    _detail_box("Приёмная — столешница",Vector3(14.8,1.48,7.8),Vector3(5.35,0.12,1.12),wood_light)
+    _detail_box("Приёмная — боковая панель",Vector3(12.18,0.72,7.8),Vector3(0.12,1.35,0.98),wood_light)
+    _detail_box("Табличка ПРИЁМНАЯ",Vector3(14.8,2.7,7.1),Vector3(1.7,0.48,0.06),Color(0.72,0.62,0.36))
+    # Coatroom: two rows of freestanding wooden rails with metal supports.
+    for row in range(2):
+        var z := -1.5 + float(row)*3.0
+        for x in [-12.0,-7.0,-2.0]:
+            _detail_box("Гардероб — верхняя деревянная рейка",Vector3(x,2.55,z),Vector3(4.0,0.18,0.42),wood_light)
+            _detail_box("Гардероб — нижняя деревянная рейка",Vector3(x,1.0,z),Vector3(4.0,0.16,0.42),wood_light)
+            for dx in [-1.7,1.7]:
+                _detail_box("Гардероб — металлическая стойка",Vector3(x+dx,1.78,z),Vector3(0.12,3.35,0.12),dark_metal)
+            for hook in range(7):
+                var hx := x-1.5+float(hook)*0.5
+                _detail_box("Крючок гардероба",Vector3(hx,2.36,z-0.25),Vector3(0.06,0.22,0.12),steel,0.65)
+                _detail_box("Крючок — загиб",Vector3(hx,2.25,z-0.31),Vector3(0.06,0.08,0.2),steel,0.65)
+        # Wooden cubbies for shoes and school bags along the wall.
+    for i in range(8):
+        var x := -19.0 + float(i)*1.0
+        _detail_box("Гардероб — нижняя ячейка",Vector3(x,0.55,5.6),Vector3(0.92,1.05,0.82),wood)
+        _detail_box("Гардероб — полка",Vector3(x,1.12,5.15),Vector3(0.94,0.08,0.9),wood_light)
+    # Benches for changing shoes.
+    for x in [-17.0,-11.0]:
+        _detail_box("Гардероб — лавка сиденье",Vector3(x,0.62,8.0),Vector3(3.2,0.16,0.65),wood)
+        for dx in [-1.35,1.35]:
+            _detail_box("Гардероб — ножка лавки",Vector3(x+dx,0.3,8.0),Vector3(0.12,0.58,0.12),dark_metal,0.45)
+    # Reception and corridor doors with dark frames and handles.
+    for i in range(3):
+        var x := 3.0+float(i)*5.0
+        _detail_box("Дверь кабинета — первый этаж",Vector3(x,1.45,-7.0),Vector3(1.65,2.9,0.14),Color(0.25,0.16,0.13))
+        _detail_box("Дверная ручка — первый этаж",Vector3(x+0.58,1.42,-7.1),Vector3(0.08,0.2,0.06),steel,0.7)
+    # Large windows, white frames and orange vertical blinds.
+    for z in [-17.0,-9.0,-1.0,7.0,15.0]:
+        _detail_box("Окно первого этажа — стекло",Vector3(-20.55,2.45,z),Vector3(0.05,1.9,4.0),glass)
+        for dz in [-2.0,0.0,2.0]:
+            _detail_box("Оконная рама первого этажа",Vector3(-20.42,2.45,z+dz),Vector3(0.12,2.05,0.1),Color(0.88,0.89,0.86))
+        _detail_box("Подоконник первого этажа",Vector3(-20.2,1.42,z),Vector3(0.55,0.12,4.15),Color(0.82,0.81,0.75))
+        for blind in range(9):
+            var bz := z-1.8+float(blind)*0.45
+            _detail_box("Вертикальная жалюзи",Vector3(-20.28,3.55,bz),Vector3(0.035,0.75,0.22),Color(0.83,0.39,0.31))
+    # Ceiling light panels like the fluorescent fixtures in the reference.
+    for x in [-15.0,-5.0,5.0,15.0]:
+        for z in [-16.0,-6.0,4.0,14.0]:
+            _detail_box("Потолочная световая панель",Vector3(x,4.0,z),Vector3(2.2,0.06,0.85),Color(0.91,0.94,0.9),0.05)
+    # A long corridor sign and a wall notice board.
+    _detail_box("Информационный стенд первого этажа",Vector3(-20.35,2.65,-13.0),Vector3(0.08,1.5,2.1),Color(0.38,0.28,0.19))
+    _detail_box("Лист объявлений",Vector3(-20.29,2.68,-13.0),Vector3(0.035,1.3,1.85),Color(0.88,0.86,0.78))
+    _detail_box("Табличка КАБИНЕТЫ",Vector3(0.0,2.85,-21.0),Vector3(2.0,0.42,0.06),Color(0.72,0.62,0.36))
 
 func _build_school_people() -> void:
     # Students seated at desks in the second-floor classrooms.

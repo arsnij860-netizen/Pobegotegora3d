@@ -30,7 +30,7 @@ var joystick_touch := -1
 var look_touch := -1
 var joystick_knob: ColorRect
 var inventory: Dictionary = {}
-var inventory_slots: Array[String] = ["", "", ""]
+var inventory_slots: Array[String] = ["", "", "", "", ""]
 var inventory_buttons: Array[Button] = []
 var selected_slot := 0
 var drop_button: Button
@@ -860,8 +860,8 @@ func _build_ui() -> void:
     inventory_panel.anchor_right = 0.5
     inventory_panel.anchor_top = 1.0
     inventory_panel.anchor_bottom = 1.0
-    inventory_panel.offset_left = -174
-    inventory_panel.offset_right = 174
+    inventory_panel.offset_left = -220
+    inventory_panel.offset_right = 220
     inventory_panel.offset_top = -104
     inventory_panel.offset_bottom = -16
     inventory_panel.add_theme_stylebox_override("panel", _ui_style(Color(0.025, 0.045, 0.06, 0.78), Color(0.76, 0.72, 0.6, 0.9), 12))
@@ -873,9 +873,9 @@ func _build_ui() -> void:
     slots_row.alignment = BoxContainer.ALIGNMENT_CENTER
     inventory_panel.add_child(slots_row)
 
-    for i in range(3):
+    for i in range(5):
         var slot := Button.new()
-        slot.custom_minimum_size = Vector2(96, 76)
+        slot.custom_minimum_size = Vector2(76, 76)
         slot.text = str(i + 1) + "\nПУСТО"
         slot.add_theme_font_size_override("font_size", 14)
         slot.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86))
@@ -1432,7 +1432,7 @@ func _pickup(item: Node3D, id: String) -> void:
     if inventory.has(id):
         return
     var free_slot := -1
-    for i in range(3):
+    for i in range(inventory_slots.size()):
         if inventory_slots[i] == "":
             free_slot = i
             break
@@ -1476,10 +1476,13 @@ func _finish(which: String) -> void:
     enemy_active = false
     end_panel.visible = true
     var label := end_panel.get_child(0) as Label
-    if which == "helicopter":
-        label.text = "КОНЦОВКА: ВЕРТОЛЁТ\nДрузья забрались внутрь. Вы взлетаете, а Егор остаётся позади!"
+    if which == "bus":
+        var elapsed := int((Time.get_ticks_msec()-game_start_ticks)/1000)
+        label.text = "КОНЦОВКА: НАСТОЯЩИЙ ПОБЕГ\\nАвтобус увозит тебя от школы. Егор опоздал!\\nВремя: %02d:%02d\\nСекреты: %d/7" % [elapsed/60,elapsed%60,secrets_found]
+    elif which == "bad":
+        label.text = "КОНЦОВКА: ПОСЛЕДНИЙ УРОК\\nЕгор преградил дорогу. Экран темнеет…\\nТы снова за партой в кабинете №21.\\nЕгор: «Ну что, начнём сначала?»"
     else:
-        label.text = "КОНЦОВКА: СНЕГОУБОРЩИК\nДрузья запрыгнули в машину. Вы уезжаете в закат!"
+        label.text = "Егор поймал тебя! Попробуй ещё раз."
 
 
 func _make_material(color: Color, rough: float = 0.8, metal: float = 0.0) -> StandardMaterial3D:

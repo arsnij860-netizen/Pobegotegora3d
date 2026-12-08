@@ -69,12 +69,12 @@ func _build_world() -> void:
     _add_box("Небо над двором", Vector3(0,18,31), Vector3(80,0.2,80), Color(0.25,0.34,0.43))
     _add_box("Учительский стол", Vector3(-5,0.65,-7), Vector3(3.2,1.3,1.3), Color(0.34,0.2,0.12))
     _add_box("Спортивная площадка", Vector3(-8,-0.05,13), Vector3(14,0.2,8), Color(0.16,0.24,0.31))
-    _build_vase_model(Vector3(3,0.05,-8))
+    _build_vase_model(Vector3(16,4.35,-18))
     _add_item("Баскетбольный мяч", Vector3(-9,0.55,12), "basketball", Color(0.85,0.31,0.08))
     _add_box("Вертолёт-площадка", Vector3(-10,0.05,29), Vector3(7,0.2,5), Color(0.25,0.27,0.28))
     _add_box("Снегоуборщик-площадка", Vector3(10,0.05,29), Vector3(7,0.2,5), Color(0.28,0.3,0.22))
-    _add_item("Ключ от класса", Vector3(1,0.5,-4), "key_class", Color(1,0.82,0.12))
-    _add_item("Ключ из вазы", Vector3(3,0.65,-8), "key_vase", Color(1,0.82,0.12))
+    _add_item("Ключ от класса", Vector3(11,4.85,-13), "key_class", Color(1,0.82,0.12))
+    _add_item("Ключ из вазы", Vector3(16,4.95,-18), "key_vase", Color(1,0.82,0.12))
     _add_item("Ножницы", Vector3(-5,1.45,-7), "scissors", Color(0.72,0.78,0.82))
     _add_item("Ключ спортзала", Vector3(-8,0.55,5), "key_gym", Color(1,0.82,0.12))
     _add_item("Лопасти вертолёта", Vector3(-12,5.6,28), "heli_blades", Color(0.7,0.72,0.75))
@@ -88,10 +88,96 @@ func _build_world() -> void:
     _add_item("Ключ на крыше", Vector3(-9,5.5,31.5), "key_roof", Color(1,0.82,0.12))
     _add_item("Ключ комнаты", Vector3(0,0.5,21.2), "exit_key", Color(1,0.82,0.12))
     _build_school_details()
+    _build_school_expansion()
     _build_wall_finishes()
     _build_car_model(Vector3(-5.0,0.0,37.0))
     _build_roof_access()
     _build_bushes()
+
+func _build_school_expansion() -> void:
+    # A complete second storey sits on the existing reinforced ceiling slab.
+    var wall := Color(0.78,0.76,0.69)
+    var teal := Color(0.27,0.43,0.45)
+    var trim := Color(0.72,0.62,0.43)
+    _add_box("2 этаж — левая наружная стена", Vector3(-20.8,6.2,0), Vector3(0.4,4.0,46), wall)
+    _add_box("2 этаж — правая наружная стена", Vector3(20.8,6.2,0), Vector3(0.4,4.0,46), wall)
+    _add_box("2 этаж — задняя наружная стена", Vector3(0,6.2,-22.8), Vector3(42,4.0,0.4), wall)
+    _add_box("2 этаж — передняя наружная стена", Vector3(0,6.2,22.8), Vector3(42,4.0,0.4), wall)
+    _add_box("Крыша школы", Vector3(0,8.35,0), Vector3(42,0.35,46), Color(0.36,0.39,0.4))
+    # Upper floor classrooms on both sides of a long central corridor.
+    _add_box("Стена класса 201", Vector3(-3.8,6.2,-15), Vector3(0.25,4,13), wall)
+    _add_box("Стена класса 202", Vector3(3.8,6.2,-15), Vector3(0.25,4,13), wall)
+    _add_box("Задняя стена класса 201", Vector3(-11.5,6.2,-8.4), Vector3(15,4,0.25), wall)
+    _add_box("Задняя стена класса 202", Vector3(11.5,6.2,-8.4), Vector3(15,4,0.25), wall)
+    _add_box("Перегородка кабинетов второго этажа", Vector3(0,6.2,1.8), Vector3(41,4,0.25), wall)
+    # Leave a wide central opening for the stairs and the corridor connection.
+    _add_box("Кабинет 203 — левая стена", Vector3(-10,6.2,10), Vector3(0.25,4,16), wall)
+    _add_box("Кабинет 204 — правая стена", Vector3(10,6.2,10), Vector3(0.25,4,16), wall)
+    _add_box("Туалет — перегородка", Vector3(15.5,6.2,16), Vector3(10,4,0.25), wall)
+    # Central ramp is the walkable staircase; the treads are visual overlays.
+    var ramp := StaticBody3D.new()
+    ramp.name = "Лестница между этажами"
+    ramp.position = Vector3(0,2.2,3.8)
+    ramp.rotation.z = -0.45
+    var ramp_mesh := MeshInstance3D.new()
+    var ramp_box := BoxMesh.new()
+    ramp_box.size = Vector3(10.2,0.42,3.6)
+    ramp_mesh.mesh = ramp_box
+    ramp_mesh.material_override = _make_material(Color(0.48,0.43,0.36),0.92)
+    ramp.add_child(ramp_mesh)
+    var ramp_collision := CollisionShape3D.new()
+    var ramp_shape := BoxShape3D.new()
+    ramp_shape.size = Vector3(10.2,0.42,3.6)
+    ramp_collision.shape = ramp_shape
+    ramp.add_child(ramp_collision)
+    add_child(ramp)
+    for i in range(15):
+        var x := 4.5 - float(i)*0.62
+        var y := 0.25 + float(i)*0.29
+        _detail_box("Ступень лестницы", Vector3(x,y,3.8), Vector3(0.62,0.12,3.4), Color(0.57,0.49,0.39))
+    _add_box("Площадка лестницы — верх", Vector3(-5.3,4.3,3.8), Vector3(2.2,0.3,4.2), Color(0.58,0.53,0.45))
+    _add_box("Площадка лестницы — низ", Vector3(5.3,0.0,3.8), Vector3(2.2,0.3,4.2), Color(0.58,0.53,0.45))
+    # Classroom 201: desks, chairs, blackboard and teacher's desk.
+    _detail_box("Доска — класс 201", Vector3(-11.5,6.0,-8.55), Vector3(6.0,1.7,0.12), Color(0.08,0.18,0.17),0.1)
+    _detail_box("Стол учителя — 201", Vector3(-11.5,4.95,-10.0), Vector3(3.0,0.18,1.2), Color(0.43,0.28,0.16))
+    for row in range(3):
+        for col in range(3):
+            var x := -16.0 + float(col)*4.0
+            var z := -18.0 + float(row)*2.8
+            _detail_box("Парта — класс 201", Vector3(x,4.95,z), Vector3(2.0,0.14,0.9), Color(0.56,0.38,0.22))
+            _detail_box("Стул — класс 201", Vector3(x,4.72,z+0.72), Vector3(0.85,0.12,0.72), Color(0.35,0.22,0.14))
+    # Spawn classroom 202 with rows of school desks and a teacher's board.
+    _detail_box("Доска — класс 202", Vector3(11.5,6.0,-8.55), Vector3(6.0,1.7,0.12), Color(0.08,0.18,0.17),0.1)
+    _detail_box("Стол учителя — 202", Vector3(11.5,4.95,-10.0), Vector3(3.0,0.18,1.2), Color(0.43,0.28,0.16))
+    for row in range(3):
+        for col in range(3):
+            var x := 8.0 + float(col)*4.0
+            var z := -18.0 + float(row)*2.8
+            _detail_box("Парта — класс 202", Vector3(x,4.95,z), Vector3(2.0,0.14,0.9), Color(0.56,0.38,0.22))
+            _detail_box("Стул — класс 202", Vector3(x,4.72,z+0.72), Vector3(0.85,0.12,0.72), Color(0.35,0.22,0.14))
+    # Signs, lockers, windows and lights make the floor read as a real school.
+    for i in range(7):
+        var x := -17.0 + float(i)*5.0
+        _detail_box("Шкафчики второго этажа", Vector3(x,5.55,0.65), Vector3(1.45,2.2,0.55), Color(0.24,0.35,0.39))
+        _detail_box("Дверца шкафчика второго этажа", Vector3(x,5.55,0.34), Vector3(1.3,2.0,0.05), Color(0.34,0.45,0.48))
+    _detail_box("Табличка 201", Vector3(-3.62,6.6,-14), Vector3(0.05,0.55,1.3), trim)
+    _detail_box("Табличка 202", Vector3(3.62,6.6,-14), Vector3(0.05,0.55,1.3), trim)
+    _detail_box("Табличка 203", Vector3(-9.8,6.6,2.8), Vector3(1.4,0.55,0.05), trim)
+    _detail_box("Табличка 204", Vector3(9.8,6.6,2.8), Vector3(1.4,0.55,0.05), trim)
+    for x in [-17.0,-9.0,9.0,17.0]:
+        _detail_box("Окно второго этажа", Vector3(x,6.5,-22.55), Vector3(3.0,1.8,0.05), Color(0.23,0.42,0.55))
+    # First floor gets a corridor, side classrooms and a visible gym entrance.
+    _add_box("Кабинет первого этажа — левая перегородка", Vector3(-16.0,2.0,-1.0), Vector3(0.25,4,13), wall)
+    _add_box("Кабинет первого этажа — правая перегородка", Vector3(16.0,2.0,-1.0), Vector3(0.25,4,13), wall)
+    _add_box("Стена кабинета первого этажа", Vector3(8.0,2.0,-7.0), Vector3(16,4,0.25), wall)
+    _add_box("Кабинет физики — перегородка", Vector3(8.0,2.0,7.0), Vector3(16,4,0.25), wall)
+    _detail_box("Доска — кабинет физики", Vector3(8.0,3.0,-6.78), Vector3(5.0,1.5,0.12), Color(0.08,0.18,0.17))
+    for row in range(2):
+        for col in range(3):
+            var x := 5.0 + float(col)*4.0
+            var z := -3.0 + float(row)*3.0
+            _detail_box("Стол — кабинет физики", Vector3(x,0.95,z), Vector3(1.8,0.14,0.9), Color(0.56,0.38,0.22))
+            _detail_box("Стул — кабинет физики", Vector3(x,0.52,z+0.7), Vector3(0.8,0.12,0.7), Color(0.35,0.22,0.14))
 
 func _add_box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
     var body := StaticBody3D.new()
@@ -239,7 +325,7 @@ func _add_item(n: String, p: Vector3, item_id: String, c: Color) -> void:
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(0,0.1,0)
+    player.position = Vector3(12,4.48,-16)
     var capsule := CollisionShape3D.new()
     var cs := CapsuleShape3D.new()
     cs.radius = 0.38
@@ -296,7 +382,7 @@ func _build_player() -> void:
 func _build_enemy() -> void:
     enemy = Node3D.new()
     enemy.name = "Егор"
-    enemy.position = Vector3(14,0.0,-17)
+    enemy.position = Vector3(16,4.45,-15)
     var shirt := _make_material(Color(0.18,0.24,0.32), 0.92)
     var trousers := _make_material(Color(0.12,0.14,0.17), 0.95)
     var skin := _make_material(Color(0.72,0.48,0.34), 0.88)
@@ -735,7 +821,7 @@ func _show_mode_menu() -> void:
 func _start_offline() -> void:
     menu_layer.queue_free()
     game_started = true
-    _message("Егор считает до 15... Беги и найди ключи!")
+    _message("2 ЭТАЖ — КЛАСС. Егор считает до 15... Беги!")
     await get_tree().create_timer(15.0).timeout
     if game_started and not game_over:
         enemy_active = true
@@ -816,7 +902,7 @@ func _interact() -> void:
             return
         if not vase_dropped:
             vase_dropped = true
-            interact_target.global_position = Vector3(3,0.55,-6.9)
+            interact_target.global_position = Vector3(16,4.85,-16.9)
             enemy_active = true
             enemy_alerted = true
             enemy_last_seen = player.global_position

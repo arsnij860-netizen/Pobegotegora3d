@@ -111,6 +111,107 @@ func _build_world() -> void:
     _build_car_model(Vector3(-5.0,0.0,37.0))
     _build_roof_access()
     _build_bushes()
+    _build_snowy_street()
+
+
+func _build_snowy_street() -> void:
+    # Snow-covered school surroundings and a quiet village street based on the photo references.
+    var snow := Color(0.82,0.87,0.91)
+    var packed_snow := Color(0.65,0.71,0.76)
+    var asphalt := Color(0.19,0.23,0.27)
+    var curb := Color(0.48,0.52,0.55)
+    var brick := Color(0.72,0.66,0.55)
+    var pale_brick := Color(0.82,0.79,0.71)
+    var dark_roof := Color(0.18,0.23,0.27)
+    var fence := Color(0.12,0.22,0.25)
+    # Continuous snowy ground joins the existing school yard to the street.
+    _add_box("Снег — территория улицы",Vector3(0,-0.72,68),Vector3(150,0.35,100),snow)
+    _add_box("Утрамбованный снег — двор",Vector3(0,-0.48,48),Vector3(48,0.12,20),packed_snow)
+    # Wide asphalt road running along the front of the school.
+    _add_box("Зимняя асфальтовая дорога",Vector3(0,-0.48,66),Vector3(145,0.16,13),asphalt)
+    _add_box("Снежная обочина ближняя",Vector3(0,-0.34,58.8),Vector3(145,0.22,1.4),snow)
+    _add_box("Снежная обочина дальняя",Vector3(0,-0.34,73.2),Vector3(145,0.22,1.4),snow)
+    _add_box("Тротуар у школы",Vector3(0,-0.22,54.8),Vector3(78,0.28,4.8),packed_snow)
+    _add_box("Тротуар у домов",Vector3(0,-0.22,76.8),Vector3(110,0.28,4.8),packed_snow)
+    # Snowy tire tracks and faint road markings.
+    for x in range(-65,66,13):
+        _detail_box("Снежная полоса на дороге",Vector3(float(x),-0.385,66),Vector3(5.2,0.012,0.10),Color(0.42,0.47,0.51))
+    for z in [60.2,71.8]:
+        _detail_box("Край дороги под снегом",Vector3(0,-0.37,z),Vector3(145,0.025,0.18),Color(0.72,0.77,0.81))
+    # School perimeter fence with a broad vehicle/pedestrian opening.
+    for x in range(-37,39,2):
+        if abs(x) > 3:
+            _solid_detail_box("Секционная металлическая ограда школы",Vector3(float(x),0.72,51.8),Vector3(1.82,1.45,0.07),fence,0.55)
+            _solid_detail_box("Стойка ограды школы",Vector3(float(x)-0.9,0.72,51.8),Vector3(0.10,1.65,0.10),fence,0.6)
+    _solid_detail_box("Ворота школы — левая створка",Vector3(-2.0,0.78,51.8),Vector3(3.8,1.55,0.10),fence,0.6)
+    _solid_detail_box("Ворота школы — правая створка",Vector3(2.0,0.78,51.8),Vector3(3.8,1.55,0.10),fence,0.6)
+    # Low-rise brick buildings and small houses on the opposite side.
+    _street_building("Кирпичное здание напротив",Vector3(-27,0,88),Vector3(25,9,13),brick,dark_roof)
+    _street_building("Длинный учебный корпус",Vector3(5,0,91),Vector3(34,8,12),pale_brick,Color(0.12,0.29,0.31))
+    _street_building("Небольшой дом",Vector3(39,0,88),Vector3(15,7,13),Color(0.76,0.82,0.84),Color(0.12,0.18,0.25))
+    _street_building("Дом с зелёным фасадом",Vector3(-49,0,88),Vector3(15,7,13),Color(0.31,0.55,0.39),Color(0.18,0.25,0.24))
+    # Snow-covered roofs and banks along the building fronts.
+    for x in [-27,5,39,-49]:
+        _add_box("Снег на крыше здания",Vector3(x,9.25,88),Vector3(16,0.22,10),snow)
+    # Windows, entrance doors, fence segments and bare winter trees.
+    for x in [-36,-29,-22,-15,-5,2,9,16,35,42,-55,-48]:
+        _detail_box("Окно здания напротив",Vector3(float(x),3.7,81.35),Vector3(2.6,2.1,0.08),Color(0.25,0.43,0.54),0.12)
+        _detail_box("Рама окна здания",Vector3(float(x),3.7,81.28),Vector3(0.10,2.2,0.08),Color(0.84,0.86,0.84),0.2)
+        _detail_box("Перемычка окна здания",Vector3(float(x),3.7,81.27),Vector3(2.7,0.10,0.08),Color(0.84,0.86,0.84),0.2)
+    for x in [-56,-43,-8,24,51]:
+        _solid_detail_box("Забор домов",Vector3(float(x),0.75,79.0),Vector3(8.0,1.5,0.12),Color(0.28,0.37,0.39),0.3)
+    for x in [-61,-45,-31,30,48,62]:
+        _street_tree(float(x),79.0)
+    # Street lamps and concrete utility poles with overhead wires.
+    for x in [-58,-29,0,29,58]:
+        _solid_detail_box("Опора уличного фонаря",Vector3(float(x),4.0,57.0),Vector3(0.16,8.0,0.16),Color(0.27,0.30,0.32),0.55)
+        _detail_box("Светильник улицы",Vector3(float(x)+0.55,7.8,57.0),Vector3(1.15,0.18,0.38),Color(0.94,0.86,0.66),0.25)
+    for x in [-48,-16,16,48]:
+        _solid_detail_box("Бетонный столб электросети",Vector3(float(x),5.5,75.0),Vector3(0.28,11.0,0.28),Color(0.57,0.60,0.61),0.18)
+        _solid_detail_box("Поперечина электростолба",Vector3(float(x),10.7,75.0),Vector3(2.2,0.14,0.18),Color(0.30,0.33,0.35),0.5)
+    for x in [-48,-16,16]:
+        _street_wire(Vector3(float(x),10.8,75.0),Vector3(float(x+32),10.8,75.0))
+        _street_wire(Vector3(float(x),9.9,75.0),Vector3(float(x+32),9.9,75.0))
+    # Parked cars along the snowy curb; their bodies and wheels are visible from the street.
+    _street_parked_car(Vector3(-48,0,62),Color(0.78,0.81,0.82))
+    _street_parked_car(Vector3(-23,0,62),Color(0.20,0.23,0.27))
+    _street_parked_car(Vector3(22,0,62),Color(0.10,0.14,0.19))
+    _street_parked_car(Vector3(48,0,62),Color(0.48,0.56,0.62))
+    # Snow drifts and roadside shrubs soften the edges of the scene.
+    for x in [-65,-57,-39,38,57,67]:
+        _detail_box("Сугроб у тротуара",Vector3(float(x),0.12,75.2),Vector3(3.5,0.45,1.3),snow)
+    # The street is a visible continuation of the escape route beyond the school gate.
+
+func _street_building(n: String, origin: Vector3, size: Vector3, wall: Color, roof: Color) -> void:
+    _solid_detail_box(n,origin+Vector3(0,size.y*0.5,0),size,wall)
+    _solid_detail_box(n+" — крыша",origin+Vector3(0,size.y+0.12,0),Vector3(size.x+0.8,0.24,size.z+0.8),roof,0.15)
+    _detail_box(n+" — цоколь",origin+Vector3(0,0.65,-size.z*0.5-0.06),Vector3(size.x,0.55,0.12),Color(0.43,0.44,0.42))
+    _detail_box(n+" — входная дверь",origin+Vector3(0,1.5,-size.z*0.5-0.08),Vector3(1.35,3.0,0.10),Color(0.24,0.19,0.16),0.12)
+
+func _street_tree(x: float, z: float) -> void:
+    _solid_detail_box("Ствол зимнего дерева",Vector3(x,2.2,z),Vector3(0.35,4.4,0.35),Color(0.31,0.25,0.20))
+    for i in range(5):
+        var branch := _detail_box("Ветка зимнего дерева",Vector3(x,3.0+float(i)*0.45,z),Vector3(0.12,2.0-float(i)*0.22,0.12),Color(0.32,0.29,0.25))
+        branch.rotation.z = 0.55 if i % 2 == 0 else -0.55
+    _detail_box("Снег у дерева",Vector3(x,0.08,z),Vector3(2.0,0.22,1.5),Color(0.88,0.91,0.94))
+
+func _street_wire(a: Vector3, b: Vector3) -> void:
+    var midpoint := (a+b)*0.5
+    var delta := b-a
+    var wire := _detail_cylinder("Провод над улицей",midpoint,0.025,delta.length(),Color(0.08,0.10,0.12),0.45,8)
+    wire.look_at(b,Vector3.UP)
+    wire.rotate_object_local(Vector3.RIGHT,PI*0.5)
+
+func _street_parked_car(origin: Vector3, paint: Color) -> void:
+    _solid_detail_box("Припаркованный автомобиль — кузов",origin+Vector3(0,0.95,0),Vector3(4.5,1.0,2.0),paint,0.28)
+    _solid_detail_box("Припаркованный автомобиль — крыша",origin+Vector3(0.25,1.75,0),Vector3(2.25,0.72,1.75),paint,0.28)
+    _detail_box("Стекло автомобиля",origin+Vector3(0.25,1.78,-0.91),Vector3(1.9,0.55,0.035),Color(0.10,0.20,0.26),0.2)
+    _detail_box("Лобовое стекло автомобиля",origin+Vector3(-0.88,1.77,0),Vector3(0.06,0.55,1.5),Color(0.10,0.20,0.26),0.2)
+    for dx in [-1.4,1.4]:
+        for side in [-1.0,1.0]:
+            var tyre := _detail_torus("Шина припаркованного авто",origin+Vector3(dx,0.62,side*0.98),0.22,0.36,Color(0.025,0.03,0.035))
+            tyre.rotation.y = PI*0.5
+    _detail_box("Снежная шапка на автомобиле",origin+Vector3(0.1,2.14,0),Vector3(2.8,0.07,1.8),Color(0.88,0.91,0.94))
 
 func _build_school_expansion() -> void:
     # A complete second storey sits on the existing reinforced ceiling slab.

@@ -151,9 +151,9 @@ func _configure_campaign_items() -> void:
             item.visible = false
             item.set_meta("taken",true)
         elif item_id == "key_class":
-            item.position = Vector3(10.0,4.75,-18.0)
+            item.position = Vector3(10.0,4.92,-18.0)
         elif item_id == "scissors":
-            item.position = Vector3(14.5,4.75,4.0)
+            item.position = Vector3(15.0,4.72,16.0)
         elif item_id == "basketball":
             item.position = Vector3(-9.0,0.55,12.0)
         elif item_id == "key_gym":
@@ -165,16 +165,18 @@ func _configure_campaign_items() -> void:
             item.position = Vector3(14.0,0.55,15.0)
             item.visible = false
             item.set_meta("taken",true)
-    _add_item("Ключ из шкафчика 2415",Vector3(-15.0,4.72,6.0),"key_cabinet",Color(0.95,0.72,0.12))
+    _add_item("Ключ из шкафчика 2415",Vector3(17.0,4.72,10.0),"key_cabinet",Color(0.95,0.72,0.12))
     world_items.back().visible = false
     world_items.back().set_meta("taken",true)
-    _add_item("Батарейка из столовой",Vector3(16.0,0.48,-3.0),"battery",Color(0.24,0.82,0.35))
+    _add_item("Батарейка из столовой",Vector3(17.0,0.48,-3.0),"battery",Color(0.24,0.82,0.35))
     _add_item("Отвёртка из кабинета труда",Vector3(-15.0,0.55,-2.0),"screwdriver",Color(0.65,0.68,0.72))
     _add_item("Телефон у остановки",Vector3(57.0,0.55,65.0),"phone",Color(0.12,0.16,0.2))
     _add_item("Зарядное устройство",Vector3(42.0,0.55,84.0),"charger",Color(0.78,0.78,0.72))
-    _add_item("Компьютерный терминал",Vector3(-15.0,4.65,4.0),"computer_terminal",Color(0.15,0.42,0.72))
+    _add_item("Компьютерный терминал",Vector3(15.0,4.65,10.0),"computer_terminal",Color(0.15,0.42,0.72))
     _add_item("Дверь подсобки",Vector3(14.0,0.55,12.0),"storeroom_door",Color(0.42,0.25,0.13))
-    _add_item("Панель выключателей",Vector3(43.0,0.65,83.0),"switch_panel",Color(0.92,0.7,0.12))
+    _add_item("Выключатель 1",Vector3(42.0,1.4,80.0),"switch_a",Color(0.92,0.7,0.12))
+    _add_item("Выключатель 2",Vector3(43.0,1.4,80.0),"switch_b",Color(0.92,0.7,0.12))
+    _add_item("Выключатель 3",Vector3(44.0,1.4,80.0),"switch_c",Color(0.92,0.7,0.12))
     _add_item("Автобусная остановка",Vector3(61.0,0.6,66.0),"bus_stop",Color(0.25,0.55,0.72))
     _add_item("Тупик между гаражами",Vector3(-61.0,0.5,90.0),"dead_end",Color(0.55,0.18,0.15))
     var secret_positions := [Vector3(7.5,4.55,-19.0),Vector3(-17.0,4.65,-4.0),Vector3(15.0,4.65,14.0),Vector3(-15.0,0.55,15.0),Vector3(17.0,0.55,-5.0),Vector3(42.0,0.55,86.0),Vector3(62.0,0.55,70.0)]
@@ -205,8 +207,11 @@ func _build_campaign_map() -> void:
         _detail_box("Компьютерный кабинет — монитор",Vector3(x,5.45,3.8),Vector3(0.9,0.7,0.12),Color(0.12,0.2,0.25))
     _solid_detail_box("Музыкальный класс — пианино",Vector3(15.0,4.9,4.0),Vector3(3.2,1.0,0.9),Color(0.12,0.13,0.15),0.2)
     _solid_detail_box("Музыкальный класс — шкаф нот",Vector3(19.0,5.5,7.0),Vector3(0.65,2.3,1.4),wood)
-    _street_building("Гараж с зарядной станцией",Vector3(39.0,0.0,84.0),Vector3(12.0,5.0,9.0),Color(0.42,0.45,0.47),Color(0.2,0.23,0.26))
-    _solid_detail_box("Гаражные ворота",Vector3(39.0,1.65,79.35),Vector3(4.5,3.3,0.16),Color(0.28,0.32,0.35))
+    _solid_detail_box("Гараж — левая стена",Vector3(33.0,2.5,84.0),Vector3(0.3,5.0,9.0),Color(0.42,0.45,0.47))
+    _solid_detail_box("Гараж — правая стена",Vector3(45.0,2.5,84.0),Vector3(0.3,5.0,9.0),Color(0.42,0.45,0.47))
+    _solid_detail_box("Гараж — задняя стена",Vector3(39.0,2.5,88.5),Vector3(12.0,5.0,0.3),Color(0.42,0.45,0.47))
+    _solid_detail_box("Гараж — крыша",Vector3(39.0,5.1,84.0),Vector3(12.4,0.2,9.4),Color(0.2,0.23,0.26))
+    _detail_box("Гараж — номер",Vector3(39.0,3.8,79.32),Vector3(1.8,0.5,0.05),Color(0.92,0.88,0.74))
     _solid_detail_box("Гараж — верстак",Vector3(42.0,0.8,85.0),Vector3(3.0,0.16,0.8),wood)
     _solid_detail_box("Гараж — электрический щит",Vector3(43.0,1.7,80.0),Vector3(0.75,1.1,0.18),Color(0.2,0.25,0.28))
     _solid_detail_box("Автобусная остановка — навес",Vector3(61.0,2.7,66.0),Vector3(6.5,0.18,2.8),Color(0.18,0.27,0.31),0.25)
@@ -1395,14 +1400,12 @@ func _interact() -> void:
                 _message("Зарядка подключена. Телефон включился!")
             else:
                 _message("Зарядка найдена. Найди щит и включи три выключателя.")
-        "switch_panel":
-            switches_activated += 1
-            _message("Переключатели включены: %d/3" % mini(switches_activated,3))
-            if switches_activated >= 3:
-                power_on = true
-                if inventory.has("charger"):
-                    phone_charged = true
-                _message("Электричество восстановлено! Телефон можно зарядить.")
+        "switch_a":
+            _activate_switch(interact_target)
+        "switch_b":
+            _activate_switch(interact_target)
+        "switch_c":
+            _activate_switch(interact_target)
         "bus_stop":
             if phone_called:
                 _finish("bus")
@@ -1413,6 +1416,21 @@ func _interact() -> void:
         _:
             _pickup(interact_target,id)
     _update_status()
+
+
+func _activate_switch(switch_item: Node3D) -> void:
+    if switch_item.get_meta("taken",false):
+        _message("Этот выключатель уже включён.")
+        return
+    switch_item.set_meta("taken",true)
+    switch_item.visible = false
+    switches_activated += 1
+    _message("Выключатели включены: %d/3" % switches_activated)
+    if switches_activated >= 3:
+        power_on = true
+        if inventory.has("charger"):
+            phone_charged = true
+        _message("Электричество восстановлено! Телефон можно зарядить.")
 
 
 func _set_campaign_item_visible(item_id: String, is_visible: bool) -> void:

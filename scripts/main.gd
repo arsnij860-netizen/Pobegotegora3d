@@ -1,12 +1,22 @@
 extends Node3D
 
 const SPEED := 5.2
+const SPRINT_SPEED := 8.6
 const MOUSE_SENS := 0.0025
 var player: CharacterBody3D
 var camera: Camera3D
 var enemy: Node3D
 var enemy_active := false
-var enemy_speed := 2.5
+var enemy_speed := 4.2
+var game_started := false
+var sprinting := false
+var enemy_last_seen := Vector3.ZERO
+var enemy_alerted := false
+var yard_door_barrier: StaticBody3D
+var boards_barrier: StaticBody3D
+var menu_layer: CanvasLayer
+var sprint_button: Button
+var roof_unlocked := false
 var look_delta := Vector2.ZERO
 var move_axis := Vector2.ZERO
 var joystick_touch := -1
@@ -38,11 +48,7 @@ func _ready() -> void:
     _build_player()
     _build_enemy()
     _build_ui()
-    _message("Егор считает до 15... Беги и найди ключи!")
-    await get_tree().create_timer(15.0).timeout
-    if not game_over:
-        enemy_active = true
-        _message("Егор закончил считать! Он начал искать тебя!")
+    _show_main_menu()
 
 func _build_world() -> void:
     _add_box("Школьный пол", Vector3(0,-0.25,0), Vector3(42,0.5,46), Color(0.58,0.55,0.48))
@@ -50,11 +56,13 @@ func _build_world() -> void:
     _add_box("Левая стена", Vector3(-21,2,0), Vector3(0.4,4,46), Color(0.78,0.76,0.69))
     _add_box("Правая стена", Vector3(21,2,0), Vector3(0.4,4,46), Color(0.55,0.57,0.59))
     _add_box("Задняя стена", Vector3(0,2,-23), Vector3(42,4,0.4), Color(0.55,0.57,0.59))
-    _add_box("Передняя стена", Vector3(0,2,23), Vector3(42,4,0.4), Color(0.55,0.57,0.59))
+    _add_box("Передняя стена слева", Vector3(-11.5,2,23), Vector3(19,4,0.4), Color(0.55,0.57,0.59))
+    _add_box("Передняя стена справа", Vector3(11.5,2,23), Vector3(19,4,0.4), Color(0.55,0.57,0.59))
     # Start classroom, corridor, gym and school yard are distinct zones.
     _add_box("Перегородка класса", Vector3(7,2,-13), Vector3(0.35,4,20), Color(0.72,0.7,0.63))
     _add_box("Стена спортзала", Vector3(-8,2,8), Vector3(18,4,0.35), Color(0.48,0.5,0.52))
-    _add_box("Выход во двор", Vector3(0,2,22.7), Vector3(5,4,0.3), Color(0.25,0.32,0.38))
+    yard_door_barrier = _add_box("Запертая дверь во двор", Vector3(0,2,22.7), Vector3(5,4,0.3), Color(0.25,0.32,0.38))
+    boards_barrier = _add_box("Доски на проходе", Vector3(0,1.35,19.5), Vector3(4.5,2.7,0.18), Color(0.38,0.22,0.12))
     _add_box("Двор", Vector3(0,-0.55,31), Vector3(42,0.4,18), Color(0.22,0.28,0.22))
     _add_box("Небо над двором", Vector3(0,18,31), Vector3(80,0.2,80), Color(0.25,0.34,0.43))
     _add_box("Учительский стол", Vector3(-5,0.65,-7), Vector3(3.2,1.3,1.3), Color(0.34,0.2,0.12))
@@ -67,15 +75,21 @@ func _build_world() -> void:
     _add_item("Ключ из вазы", Vector3(3,0.65,-8), "key_vase", Color(1,0.82,0.12))
     _add_item("Ножницы", Vector3(-5,1.45,-7), "scissors", Color(0.72,0.78,0.82))
     _add_item("Ключ спортзала", Vector3(-8,0.55,5), "key_gym", Color(1,0.82,0.12))
-    _add_item("Лопасти вертолёта", Vector3(-12,0.6,28), "heli_blades", Color(0.7,0.72,0.75))
-    _add_item("Ключ вертолёта", Vector3(-8,0.5,30), "heli_key", Color(1,0.82,0.12))
+    _add_item("Лопасти вертолёта", Vector3(-12,5.6,28), "heli_blades", Color(0.7,0.72,0.75))
+    _add_item("Ключ вертолёта", Vector3(-8,5.5,30), "heli_key", Color(1,0.82,0.12))
     _add_item("Колёса снегоуборщика", Vector3(8,0.5,28), "snow_wheels", Color(0.16,0.16,0.17))
     _add_item("Двигатель", Vector3(12,0.6,28), "snow_engine", Color(0.48,0.5,0.52))
     _add_item("Ключ снегоуборщика", Vector3(10,0.5,32), "snow_key", Color(1,0.82,0.12))
-    _add_item("Ключ выхода", Vector3(0,0.5,18), "exit_key", Color(1,0.82,0.12))
+    _add_item("Лом из шкафчика", Vector3(-17,0.65,-1), "crowbar", Color(0.48,0.52,0.56))
+    _add_item("Доски на проходе", Vector3(0,1.3,18.4), "boards", Color(0.48,0.29,0.16))
+    _add_item("Ключ в кустах", Vector3(13.2,0.45,32.2), "key_bush", Color(1,0.82,0.12))
+    _add_item("Ключ на крыше", Vector3(-9,5.5,31.5), "key_roof", Color(1,0.82,0.12))
+    _add_item("Ключ комнаты", Vector3(0,0.5,21.2), "exit_key", Color(1,0.82,0.12))
     _build_school_details()
     _build_wall_finishes()
     _build_car_model(Vector3(-5.0,0.0,37.0))
+    _build_roof_access()
+    _build_bushes()
 
 func _add_box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
     var body := StaticBody3D.new()
@@ -396,6 +410,24 @@ func _build_ui() -> void:
         slots_row.add_child(slot)
         inventory_buttons.append(slot)
 
+    sprint_button = Button.new()
+    sprint_button.text = "СПРИНТ"
+    sprint_button.anchor_left = 1
+    sprint_button.anchor_right = 1
+    sprint_button.anchor_top = 1
+    sprint_button.anchor_bottom = 1
+    sprint_button.offset_left = -174
+    sprint_button.offset_right = -20
+    sprint_button.offset_top = -250
+    sprint_button.offset_bottom = -188
+    sprint_button.add_theme_font_size_override("font_size", 17)
+    sprint_button.add_theme_stylebox_override("normal", _ui_style(Color(0.38,0.25,0.08,0.92), Color(0.96,0.78,0.38), 14))
+    sprint_button.add_theme_stylebox_override("pressed", _ui_style(Color(0.62,0.38,0.08,1), Color(1,0.92,0.66), 14))
+    sprint_button.focus_mode = Control.FOCUS_NONE
+    sprint_button.button_down.connect(func(): sprinting = true)
+    sprint_button.button_up.connect(func(): sprinting = false)
+    layer.add_child(sprint_button)
+
     interact_button = Button.new()
     interact_button.text = "ДЕЙСТВИЕ"
     interact_button.anchor_left = 1
@@ -493,7 +525,13 @@ func _refresh_inventory_ui() -> void:
         "heli_key": "Ключ вертолёта",
         "snow_wheels": "Колёса",
         "snow_engine": "Двигатель",
-        "snow_key": "Ключ машины"
+        "snow_key": "Ключ машины",
+        "crowbar": "Лом",
+        "key_bush": "Ключ кустов",
+        "key_roof": "Ключ крыши",
+        "crowbar": "Лом",
+        "key_bush": "Ключ кустов",
+        "key_roof": "Ключ крыши"
     }
     for i in range(3):
         var item_id := inventory_slots[i]
@@ -555,14 +593,14 @@ func _input(event: InputEvent) -> void:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(_delta: float) -> void:
-    if game_over:
+    if not game_started or game_over:
         return
     _update_target()
     prompt_label.text = current_hint
     _update_status()
 
 func _physics_process(delta: float) -> void:
-    if game_over:
+    if not game_started or game_over:
         return
     camera.rotation.x = clamp(camera.rotation.x - look_delta.y * MOUSE_SENS, -1.35, 1.35)
     player.rotation.y -= look_delta.x * MOUSE_SENS
@@ -574,25 +612,121 @@ func _physics_process(delta: float) -> void:
     if Input.is_key_pressed(KEY_D): axis.x += 1
     axis = axis.limit_length(1.0)
     var direction := (player.transform.basis * Vector3(axis.x,0,axis.y)).normalized()
-    player.velocity.x = direction.x * SPEED
-    player.velocity.z = direction.z * SPEED
+    var current_speed := SPRINT_SPEED if sprinting or Input.is_key_pressed(KEY_SHIFT) else SPEED
+    player.velocity.x = direction.x * current_speed
+    player.velocity.z = direction.z * current_speed
     if not player.is_on_floor():
         player.velocity.y -= 20.0 * delta
     elif Input.is_key_pressed(KEY_SPACE):
         player.velocity.y = 6.0
     player.move_and_slide()
     if enemy_active and is_instance_valid(enemy):
-        var to_player: Vector3 = player.global_position - enemy.global_position
-        to_player.y = 0
-        if to_player.length() > 0.1:
-            enemy.look_at(Vector3(player.global_position.x, enemy.global_position.y, player.global_position.z))
-            enemy.global_position += to_player.normalized() * enemy_speed * delta
-        if enemy.global_position.distance_to(player.global_position) < 1.35:
-            _caught()
+        var can_see := _enemy_can_see_player()
+        if can_see:
+            enemy_last_seen = player.global_position
+            enemy_alerted = true
+        if enemy_alerted and can_see:
+            var to_target: Vector3 = enemy_last_seen - enemy.global_position
+            to_target.y = 0
+            if to_target.length() > 0.85:
+                enemy.look_at(Vector3(enemy_last_seen.x, enemy.global_position.y, enemy_last_seen.z))
+                enemy.global_position += to_target.normalized() * enemy_speed * delta
+            if enemy.global_position.distance_to(player.global_position) < 1.35:
+                _caught()
 
 func _jump() -> void:
     if player.is_on_floor():
         player.velocity.y = 6.0
+
+func _enemy_can_see_player() -> bool:
+    var from := enemy.global_position + Vector3(0,1.8,0)
+    var to := player.global_position + Vector3(0,1.35,0)
+    if from.distance_to(to) > 24.0:
+        return false
+    var query := PhysicsRayQueryParameters3D.create(from, to)
+    query.exclude = [player.get_rid()]
+    return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func _show_main_menu() -> void:
+    menu_layer = CanvasLayer.new()
+    menu_layer.layer = 20
+    add_child(menu_layer)
+    var bg := ColorRect.new()
+    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    bg.color = Color(0.035,0.055,0.07,0.98)
+    menu_layer.add_child(bg)
+    var title := Label.new()
+    title.text = "ПОБЕГ ОТ ЕГОРА 3D"
+    title.anchor_left = 0.1
+    title.anchor_right = 0.9
+    title.anchor_top = 0.2
+    title.anchor_bottom = 0.38
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 40)
+    title.add_theme_color_override("font_color", Color(0.96,0.85,0.62))
+    menu_layer.add_child(title)
+    var play := Button.new()
+    play.text = "ИГРАТЬ"
+    play.anchor_left = 0.3
+    play.anchor_right = 0.7
+    play.anchor_top = 0.47
+    play.anchor_bottom = 0.63
+    play.add_theme_font_size_override("font_size", 27)
+    play.pressed.connect(_show_mode_menu)
+    menu_layer.add_child(play)
+    var network := Button.new()
+    network.text = "СЕТЕВАЯ ИГРА — СКОРО"
+    network.disabled = true
+    network.anchor_left = 0.3
+    network.anchor_right = 0.7
+    network.anchor_top = 0.67
+    network.anchor_bottom = 0.8
+    menu_layer.add_child(network)
+
+func _show_mode_menu() -> void:
+    for child in menu_layer.get_children():
+        child.queue_free()
+    await get_tree().process_frame
+    var bg := ColorRect.new()
+    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    bg.color = Color(0.035,0.055,0.07,0.98)
+    menu_layer.add_child(bg)
+    var title := Label.new()
+    title.text = "ВЫБЕРИ РЕЖИМ"
+    title.anchor_left = 0.1
+    title.anchor_right = 0.9
+    title.anchor_top = 0.2
+    title.anchor_bottom = 0.38
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 34)
+    menu_layer.add_child(title)
+    var offline := Button.new()
+    offline.text = "ОФЛАЙН"
+    offline.anchor_left = 0.3
+    offline.anchor_right = 0.7
+    offline.anchor_top = 0.46
+    offline.anchor_bottom = 0.62
+    offline.add_theme_font_size_override("font_size", 26)
+    offline.pressed.connect(_start_offline)
+    menu_layer.add_child(offline)
+    var network := Button.new()
+    network.text = "СЕТЕВАЯ ИГРА — НЕДОСТУПНА"
+    network.disabled = true
+    network.anchor_left = 0.3
+    network.anchor_right = 0.7
+    network.anchor_top = 0.66
+    network.anchor_bottom = 0.8
+    menu_layer.add_child(network)
+
+func _start_offline() -> void:
+    menu_layer.queue_free()
+    game_started = true
+    _message("Егор считает до 15... Беги и найди ключи!")
+    await get_tree().create_timer(15.0).timeout
+    if game_started and not game_over:
+        enemy_active = true
+        _message("Егор закончил считать! Он ищет тебя!")
 
 func _update_target() -> void:
     interact_target = null
@@ -602,15 +736,20 @@ func _update_target() -> void:
         if not is_instance_valid(item) or item.get_meta("taken", false):
             continue
         var dist := player.global_position.distance_to(item.global_position)
-        if dist < best:
+        if dist < best and _player_can_reach_item(item):
             best = dist
             interact_target = item
             current_hint = "Действие: " + item.name
     if player.global_position.distance_to(Vector3(0,0,22)) < 3.2 and inventory.has("exit_key"):
         current_hint = "Выход открыт. Найди детали одной из машин."
 
+func _player_can_reach_item(item: Node3D) -> bool:
+    var query := PhysicsRayQueryParameters3D.create(camera.global_position, item.global_position)
+    query.exclude = [player.get_rid()]
+    return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
 func _interact() -> void:
-    if game_over:
+    if game_over or not game_started:
         return
     if interact_target == null:
         if player.global_position.distance_to(Vector3(0,0,22)) < 3.2:
@@ -622,15 +761,54 @@ func _interact() -> void:
                 _message("Собери детали вертолёта или снегоуборщика!")
         return
     var id: String = interact_target.get_meta("item_id")
+    if id == "boards":
+        if not inventory.has("crowbar"):
+            _message("Доски прибиты. Найди лом в школьном шкафчике!")
+            return
+        if is_instance_valid(boards_barrier):
+            boards_barrier.queue_free()
+        interact_target.queue_free()
+        world_items.erase(interact_target)
+        _message("Ты сломал доски ломом! Проход в комнату открыт.")
+        return
+    if id == "basketball":
+        if not inventory.has("scissors"):
+            _message("Для мяча нужны ножницы из учительского стола!")
+            return
+        ball_cut = true
+        interact_target.visible = false
+        interact_target.set_meta("taken", true)
+        _message("Мяч разрезан! Теперь забери ключ спортзала.")
+        return
+    if id == "key_bush":
+        _pickup(interact_target,id)
+        roof_unlocked = true
+        _message("Ключ в кустах найден! Доступ на крышу открыт.")
+        return
+    if id == "key_roof":
+        if not roof_unlocked:
+            _message("Сначала найди ключ в кустах возле снегоуборщика!")
+            return
+        _pickup(interact_target,id)
+        return
+    if id == "heli_blades" or id == "heli_key":
+        if not inventory.has("key_roof"):
+            _message("Для вертолёта нужен ключ с крыши!")
+            return
+        _pickup(interact_target,id)
+        return
     if id == "key_vase":
         if not inventory.has("key_class"):
             _message("Сначала нужен ключ от класса!")
             return
         if not vase_dropped:
             vase_dropped = true
+            interact_target.global_position = Vector3(3,0.55,-6.9)
             enemy_active = true
-            enemy_speed = 3.1
-            _message("КЛИНЬ! Ключ упал и Егор услышал шум!")
+            enemy_alerted = true
+            enemy_last_seen = player.global_position
+            enemy_speed = 4.4
+            _message("ЗВОН! Егор услышал шум и идёт проверять!")
         elif not inventory.has("key_vase"):
             _pickup(interact_target,id)
     elif id == "key_gym":
@@ -647,7 +825,9 @@ func _interact() -> void:
             return
         _pickup(interact_target,id)
         door_out_open = true
-        _message("Дверь на улицу открыта!")
+        if is_instance_valid(yard_door_barrier):
+            yard_door_barrier.queue_free()
+        _message("Ключ комнаты подошёл! Дверь во двор открыта!")
     elif id == "scissors":
         _pickup(interact_target,id)
     elif id == "heli_blades" or id == "heli_key" or id == "snow_wheels" or id == "snow_engine" or id == "snow_key":
@@ -660,11 +840,7 @@ func _interact() -> void:
     else:
         _pickup(interact_target,id)
     if id == "scissors":
-        var ball := _find_item("Баскетбольный мяч")
-        if ball and player.global_position.distance_to(ball.global_position) < 2.8:
-            ball_cut = true
-            ball.visible = false
-            _message("Ты разрезал мяч ножницами! Появился ключ спортзала.")
+        _message("Ножницы найдены. Подойди к мячу и нажми «ДЕЙСТВИЕ».")
 
 func _find_item(n: String) -> Node3D:
     for node in get_children():
@@ -706,7 +882,7 @@ func _caught() -> void:
     enemy_active = false
     end_panel.visible = true
     var label := end_panel.get_child(0) as Label
-    label.text = "ЕГОР: «ЧЁ, ПОПАЛСЯ, СВОЛОЧЬ!»\nТЕБЯ ПОЙМАЛИ\nНажми перезапуск, чтобы попробовать снова."
+    label.text = "ЕГОР: «ГДЕ ЖЕ ТЫ? АГА, НАШЁЛ!»\nЕГОР ПОЙМАЛ ТЕБЯ\nНажми перезапуск, чтобы попробовать снова."
 
 func _finish(which: String) -> void:
     game_over = true
@@ -815,10 +991,10 @@ func _build_school_details() -> void:
     _detail_box("Скамейка сиденье", Vector3(0,0.62,37), Vector3(3.0,0.16,0.65), wood)
     _detail_box("Скамейка спинка", Vector3(0,1.05,37.28), Vector3(3.0,0.75,0.14), wood)
     # Vehicle bodywork and rotor assembly make the escape objectives readable.
-    _detail_box("Корпус вертолёта", Vector3(-10,1.0,29), Vector3(3.8,1.45,2.0), Color(0.22,0.34,0.25), 0.22)
-    _detail_box("Кабина вертолёта", Vector3(-10,1.62,28.82), Vector3(1.55,0.72,1.65), Color(0.18,0.42,0.54), 0.2)
-    _detail_box("Хвост вертолёта", Vector3(-7.3,1.15,29), Vector3(2.0,0.32,0.38), Color(0.22,0.34,0.25))
-    _detail_box("Ротор", Vector3(-10,2.05,29), Vector3(6.2,0.08,0.24), Color(0.15,0.16,0.17), 0.4)
+    _detail_box("Корпус вертолёта", Vector3(-10,6.0,29), Vector3(3.8,1.45,2.0), Color(0.22,0.34,0.25), 0.22)
+    _detail_box("Кабина вертолёта", Vector3(-10,6.62,28.82), Vector3(1.55,0.72,1.65), Color(0.18,0.42,0.54), 0.2)
+    _detail_box("Хвост вертолёта", Vector3(-7.3,6.15,29), Vector3(2.0,0.32,0.38), Color(0.22,0.34,0.25))
+    _detail_box("Ротор", Vector3(-10,7.05,29), Vector3(6.2,0.08,0.24), Color(0.15,0.16,0.17), 0.4)
     _detail_box("Корпус снегоуборщика", Vector3(10,0.85,29), Vector3(3.0,1.25,1.8), Color(0.72,0.34,0.08), 0.18)
     _detail_box("Кабина снегоуборщика", Vector3(10,1.55,28.7), Vector3(1.35,0.72,1.3), Color(0.2,0.34,0.42), 0.2)
     # School signage and doors.
@@ -918,6 +1094,23 @@ func _build_car_model(origin: Vector3) -> void:
         _detail_box("Автомобиль — ручка двери", origin + Vector3(0.35,1.18,side*1.01), Vector3(0.32,0.055,0.035), chrome.albedo_color, 0.75)
     _detail_box("Автомобиль — номерной знак", origin + Vector3(-2.25,0.76,0), Vector3(0.025,0.13,0.48), Color(0.86,0.88,0.84), 0.2)
 
+
+func _build_roof_access() -> void:
+    _add_box("Площадка на крыше", Vector3(-10,4.85,29), Vector3(11,0.35,9), Color(0.34,0.37,0.38))
+    for i in range(1,9):
+        var step := float(i)
+        _add_box("Ступень на крышу", Vector3(-15.0 + step*0.58, step*0.57,29), Vector3(0.85,0.18,2.6), Color(0.32,0.34,0.36))
+
+func _build_bushes() -> void:
+    for p in [Vector3(12.1,0.55,31.7),Vector3(13.5,0.55,31.5),Vector3(14.4,0.55,32.5),Vector3(12.5,0.55,33.2)]:
+        var bush := MeshInstance3D.new()
+        var mesh := SphereMesh.new()
+        mesh.radius = 0.85
+        mesh.height = 1.1
+        bush.mesh = mesh
+        bush.position = p
+        bush.material_override = _make_material(Color(0.12,0.29,0.12),1.0)
+        add_child(bush)
 
 func _build_wall_finishes() -> void:
     # Warm, light wallpaper above painted lower wall panels.

@@ -49,6 +49,16 @@ jobs:
         shell: bash
         run: godot --headless --editor --path . --import
 
+      - name: Validate game startup
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-startup.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-startup.log; then
+            echo "Godot reported a script or startup error; refusing to package a broken APK."
+            exit 1
+          fi
+
       - name: Export APK
         shell: bash
         run: |

@@ -3,6 +3,8 @@ config_version=5
 [application]
 
 config/icon="res://icon.jpg"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.10, 0.11, 0.12)
 config/name="Побег от Егора 3D"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")

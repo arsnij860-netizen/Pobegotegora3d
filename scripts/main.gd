@@ -107,6 +107,7 @@ func _build_world() -> void:
     _build_school_details()
     _build_school_expansion()
     _build_first_floor_reference()
+    _build_reference_school_corridors()
     _build_wall_finishes()
     _build_car_model(Vector3(-5.0,0.0,37.0))
     _build_roof_access()
@@ -1566,3 +1567,69 @@ func _build_wall_finishes() -> void:
 
 func _wall_finish_segment(n: String, p: Vector3, size: Vector3, color: Color) -> void:
     var node := _detail_box(n, p, size, color, 0.0)
+
+
+func _build_reference_school_corridors() -> void:
+    # Coatroom inspired by the uploaded photos: long wooden dividers,
+    # open walking lane, repeated coat rails and warm daylight.
+    var wood := Color(0.39,0.22,0.12)
+    var wood_top := Color(0.53,0.31,0.17)
+    var metal := Color(0.18,0.19,0.2)
+    var tile := Color(0.72,0.69,0.62)
+    var green := Color(0.55,0.69,0.52)
+    # Long waist-high partitions with a clear entrance at each end.
+    for z in [-13.0,-5.0,3.0,11.0]:
+        _solid_detail_box("Гардероб — деревянная перегородка",Vector3(8.5,0.82,z),Vector3(0.22,1.64,7.6),wood)
+        _solid_detail_box("Гардероб — широкая верхняя кромка",Vector3(8.5,1.68,z),Vector3(0.42,0.14,7.75),wood_top)
+    # A long run of coat stands on the far side of the dividers.
+    for row in range(2):
+        var x := 11.5 + float(row)*4.0
+        for z in [-16.0,-11.0,-6.0,-1.0,4.0,9.0,14.0]:
+            _solid_detail_box("Гардероб — стойка для одежды",Vector3(x,1.75,z),Vector3(0.12,3.35,0.12),metal)
+            _solid_detail_box("Гардероб — перекладина",Vector3(x,3.35,z),Vector3(3.35,0.12,0.16),wood_top)
+            for hook in range(5):
+                var hz := z-1.35+float(hook)*0.68
+                _detail_box("Гардероб — крючок",Vector3(x,3.18,hz),Vector3(0.08,0.28,0.08),Color(0.65,0.66,0.62),0.25)
+                # Simple hanging winter coats, with varied muted school-cloakroom colours.
+                var coat_colors := [Color(0.10,0.12,0.15),Color(0.23,0.25,0.28),Color(0.38,0.28,0.20),Color(0.48,0.39,0.32),Color(0.22,0.30,0.35)]
+                var coat := MeshInstance3D.new()
+                var coat_mesh := BoxMesh.new()
+                coat_mesh.size = Vector3(0.62,1.22,0.22)
+                coat.mesh = coat_mesh
+                coat.position = Vector3(x+0.12,2.38,hz)
+                coat.material_override = _make_material(coat_colors[hook],0.92)
+                add_child(coat)
+                var sleeve_l := MeshInstance3D.new()
+                var sleeve_mesh_l := BoxMesh.new()
+                sleeve_mesh_l.size = Vector3(0.22,0.82,0.2)
+                sleeve_l.mesh = sleeve_mesh_l
+                sleeve_l.position = Vector3(x+0.12,2.45,hz-0.34)
+                sleeve_l.material_override = coat.material_override
+                add_child(sleeve_l)
+                var sleeve_r := MeshInstance3D.new()
+                var sleeve_mesh_r := BoxMesh.new()
+                sleeve_mesh_r.size = Vector3(0.22,0.82,0.2)
+                sleeve_r.mesh = sleeve_mesh_r
+                sleeve_r.position = Vector3(x+0.12,2.45,hz+0.34)
+                sleeve_r.material_override = coat.material_override
+                add_child(sleeve_r)
+    # Tiled, bright corridor with a suspended-panel ceiling.
+    for x in range(-18,20,2):
+        _detail_box("Плитка гардероба",Vector3(float(x),0.012,0),Vector3(1.96,0.018,1.96),tile,0.02)
+    for z in [-18.0,-10.0,-2.0,6.0,14.0]:
+        _detail_box("Светлая потолочная панель гардероба",Vector3(4.0,3.96,z),Vector3(2.2,0.05,0.9),Color(0.93,0.94,0.91),0.02)
+    # Stairwell finish: pale tiled steps, green textured-looking side walls,
+    # dark handrails and a tall landing window.
+    for side_x in [-4.3,8.2]:
+        _solid_detail_box("Лестничная стена — зелёная",Vector3(side_x,2.35,3.8),Vector3(0.18,4.7,5.8),green)
+        _solid_detail_box("Перила лестницы — стойка",Vector3(side_x+0.34,2.2,3.8),Vector3(0.10,3.9,0.10),metal)
+        _solid_detail_box("Перила лестницы — поручень",Vector3(side_x+0.34,3.0,3.8),Vector3(0.12,0.12,5.6),wood_top)
+    _detail_box("Большое окно лестничной площадки",Vector3(7.95,3.0,6.55),Vector3(0.04,3.0,3.2),Color(0.45,0.66,0.78))
+    for z in [5.0,6.0,7.0,8.0]:
+        _solid_detail_box("Решётка окна лестницы",Vector3(7.88,3.0,z),Vector3(0.08,2.9,0.045),Color(0.72,0.75,0.74))
+    # Tile faces on the stair treads make the flight read like the real school staircase.
+    for i in range(15):
+        var sx := 6.5-float(i)*0.62
+        var sy := 0.34+float(i)*0.29
+        _detail_box("Керамическая накладка ступени",Vector3(sx,sy,2.05),Vector3(0.58,0.035,3.0),Color(0.78,0.75,0.68),0.025)
+    _solid_detail_box("Лестничная площадка — ограждение",Vector3(5.9,1.0,6.0),Vector3(0.12,2.0,2.2),metal)

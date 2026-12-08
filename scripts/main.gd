@@ -139,11 +139,10 @@ func _build_world() -> void:
     _add_item("Ключ в кустах", Vector3(13.2,0.45,32.2), "key_bush", Color(1,0.82,0.12))
     _add_item("Ключ на крыше", Vector3(-9,5.5,31.5), "key_roof", Color(1,0.82,0.12))
     _add_item("Ключ комнаты", Vector3(0,0.5,21.2), "exit_key", Color(1,0.82,0.12))
-    _build_school_details()
+    # Build one clean school layout. Older overlapping decoration passes were
+    # removed: they placed extra desks, coat racks and fake doors in walkways.
     _build_school_expansion()
-    _build_first_floor_reference()
-    _build_reference_school_corridors()
-    _build_wall_finishes()
+    _build_clean_school_finishes()
     _build_car_model(Vector3(-5.0,0.0,37.0))
     _build_roof_access()
     _build_bushes()
@@ -2088,6 +2087,45 @@ func _build_bushes() -> void:
         bush.position = p
         bush.material_override = _make_material(Color(0.12,0.29,0.12),1.0)
         add_child(bush)
+
+func _build_clean_school_finishes() -> void:
+    # Consistent interior finish: cream wallpaper above teal lower panels.
+    # These are visual overlays only, so they never create invisible blockers.
+    var wallpaper := Color(0.88,0.85,0.77)
+    var lower := Color(0.31,0.45,0.45)
+    var trim := Color(0.72,0.61,0.42)
+    var dark_trim := Color(0.22,0.30,0.31)
+    # Main long corridor partitions on the upper floor.
+    for x in [-3.665,3.665]:
+        _detail_box("Обои коридора — второй этаж",Vector3(x,6.85,0),Vector3(0.025,2.55,43.0),wallpaper)
+        _detail_box("Панель коридора — второй этаж",Vector3(x,5.12,0),Vector3(0.035,1.35,43.0),lower)
+        _detail_box("Молдинг коридора — второй этаж",Vector3(x,5.82,0),Vector3(0.055,0.09,43.0),trim)
+        _detail_box("Плинтус коридора — второй этаж",Vector3(x,4.52,0),Vector3(0.06,0.18,43.0),dark_trim)
+    # Finish the visible classroom partition wall segments, leaving door gaps open.
+    for x in [-3.665,3.665]:
+        for z in [-19.8,-7.2,2.0,19.5]:
+            _detail_box("Отделка стены кабинета",Vector3(x,6.85,z),Vector3(0.03,2.55,5.0),wallpaper)
+            _detail_box("Нижняя панель стены кабинета",Vector3(x,5.12,z),Vector3(0.04,1.35,5.0),lower)
+    # Clear visual door frames on the existing classroom openings.
+    for door_z in [-15.0,12.0]:
+        for x in [-3.8,3.8]:
+            _detail_box("Дверная стойка",Vector3(x,6.0,door_z-1.28),Vector3(0.18,3.55,0.18),dark_trim)
+            _detail_box("Дверная стойка",Vector3(x,6.0,door_z+1.28),Vector3(0.18,3.55,0.18),dark_trim)
+            _detail_box("Дверная перемычка",Vector3(x,7.82,door_z),Vector3(0.18,0.18,2.72),trim)
+    # Open door leaves sit against the wall, not across the walking path.
+    var open_leaf := _detail_box("Открытая дверь кабинета",Vector3(-3.62,6.0,-13.75),Vector3(0.10,3.35,2.45),Color(0.34,0.21,0.13))
+    open_leaf.rotation.y = 1.48
+    var handle := _detail_box("Ручка открытой двери",Vector3(-3.50,6.0,-14.45),Vector3(0.07,0.18,0.08),Color(0.78,0.68,0.43),0.7)
+    handle.rotation.y = 1.48
+    # Ground-floor gym door is the only broad doorway into the sports hall.
+    _detail_box("Рама двери спортзала — левая",Vector3(-9.2,1.5,8.0),Vector3(0.14,3.0,0.16),dark_trim)
+    _detail_box("Рама двери спортзала — правая",Vector3(-6.8,1.5,8.0),Vector3(0.14,3.0,0.16),dark_trim)
+    _detail_box("Перемычка двери спортзала",Vector3(-8.0,3.0,8.0),Vector3(2.5,0.14,0.16),trim)
+    # Warm ceiling lights and clear floor edges help the player read the route.
+    for floor_y in [0.02,4.37]:
+        for z in [-18.0,-10.0,-2.0,6.0,14.0]:
+            _detail_box("Потолочный светильник коридора",Vector3(0,floor_y+3.82,z),Vector3(2.2,0.06,0.72),Color(0.94,0.95,0.89),0.04)
+
 
 func _build_wall_finishes() -> void:
     # Warm, light wallpaper above painted lower wall panels.

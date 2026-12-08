@@ -143,8 +143,8 @@ func _build_snowy_street() -> void:
         if abs(x) > 3:
             _solid_detail_box("Секционная металлическая ограда школы",Vector3(float(x),0.72,51.8),Vector3(1.82,1.45,0.07),fence,0.55)
             _solid_detail_box("Стойка ограды школы",Vector3(float(x)-0.9,0.72,51.8),Vector3(0.10,1.65,0.10),fence,0.6)
-    _solid_detail_box("Ворота школы — левая створка",Vector3(-2.0,0.78,51.8),Vector3(3.8,1.55,0.10),fence,0.6)
-    _solid_detail_box("Ворота школы — правая створка",Vector3(2.0,0.78,51.8),Vector3(3.8,1.55,0.10),fence,0.6)
+    _solid_detail_box("Ворота школы — левая створка",Vector3(-5.4,0.78,51.8),Vector3(2.8,1.55,0.10),fence,0.6)
+    _solid_detail_box("Ворота школы — правая створка",Vector3(5.4,0.78,51.8),Vector3(2.8,1.55,0.10),fence,0.6)
     # Low-rise brick buildings and small houses on the opposite side.
     _street_building("Кирпичное здание напротив",Vector3(-27,0,88),Vector3(25,9,13),brick,dark_roof)
     _street_building("Длинный учебный корпус",Vector3(5,0,91),Vector3(34,8,12),pale_brick,Color(0.12,0.29,0.31))

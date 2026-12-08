@@ -72,8 +72,8 @@ func _build_world() -> void:
     # Start classroom, corridor, gym and school yard are distinct zones.
     _add_box("Перегородка класса — северная", Vector3(7,2,-20.5), Vector3(0.35,5.0,5.0), Color(0.72,0.7,0.63))
     _add_box("Перегородка класса — южная", Vector3(7,2,-9.0), Vector3(0.35,5.0,12.0), Color(0.72,0.7,0.63))
-    _add_box("Стена спортзала — левая часть",Vector3(-12.5,2,8),Vector3(9.0,4,0.35),Color(0.48,0.5,0.52))
-    _add_box("Стена спортзала — правая часть",Vector3(-1.5,2,8),Vector3(3.0,4,0.35),Color(0.48,0.5,0.52))
+    _add_box("Стена спортзала — левая часть",Vector3(-13.025,2,8),Vector3(7.95,4,0.35),Color(0.48,0.5,0.52))
+    _add_box("Стена спортзала — правая часть",Vector3(-2.975,2,8),Vector3(7.95,4,0.35),Color(0.48,0.5,0.52))
     yard_door_barrier = _add_box("Запертая дверь во двор", Vector3(0,2,22.7), Vector3(5,4,0.3), Color(0.25,0.32,0.38))
     boards_barrier = _add_box("Доски на проходе", Vector3(0,1.35,19.5), Vector3(4.5,2.7,0.18), Color(0.38,0.22,0.12))
     _add_box("Двор", Vector3(0,-0.55,31), Vector3(42,0.4,18), Color(0.22,0.28,0.22))
@@ -122,8 +122,8 @@ func _build_school_expansion() -> void:
         var first_len := 6.35
         _add_box("Стена класса — северный участок",Vector3(wall_x,6.2,cursor+first_len*0.5),Vector3(0.25,4.0,first_len),wall)
         var second_start := -13.75
-        var second_len := 14.2-second_start
-        _add_box("Стена класса — южный участок",Vector3(wall_x,6.2,second_start+second_len*0.5),Vector3(0.25,4.0,second_len),wall)
+        var second_len := 24.0-second_start
+        _add_box("Стена класса — средний участок",Vector3(wall_x,6.2,second_start+second_len*0.5),Vector3(0.25,4.0,second_len),wall)
     # Rear walls close the rooms while leaving the central corridor open.
     _add_box("Задняя стена класса 201",Vector3(-12.2,6.2,-8.4),Vector3(16.0,4.0,0.25),wall)
     _add_box("Задняя стена класса 202",Vector3(12.2,6.2,-8.4),Vector3(16.0,4.0,0.25),wall)
@@ -407,7 +407,7 @@ func _add_item(n: String, p: Vector3, item_id: String, c: Color) -> void:
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(12,4.48,-16)
+    player.position = Vector3(6.2,4.48,-20.5)
     var capsule := CollisionShape3D.new()
     var cs := CapsuleShape3D.new()
     cs.radius = 0.38
@@ -456,7 +456,7 @@ func _build_player() -> void:
 func _build_enemy() -> void:
     enemy = CharacterBody3D.new()
     enemy.name = "Егор"
-    enemy.position = Vector3(16,4.45,-15)
+    enemy.position = Vector3(19.2,4.45,-20.5)
     var enemy_collision := CollisionShape3D.new()
     var enemy_shape := CapsuleShape3D.new()
     enemy_shape.radius = 0.36
@@ -491,10 +491,16 @@ func _build_enemy() -> void:
     enemy.floor_snap_length = 0.55
     enemy.floor_max_angle = deg_to_rad(48.0)
     enemy_patrol_points = [
-        Vector3(13.5,4.45,-18.5),Vector3(8.0,4.45,-18.5),
-        Vector3(5.3,4.45,-15.0),Vector3(0.0,4.45,-15.0),
-        Vector3(0.0,4.45,-5.0),Vector3(0.0,4.45,0.0),
-        Vector3(-2.5,4.45,3.8),Vector3(0.0,4.45,0.0)
+        Vector3(19.2,4.45,-20.5),Vector3(19.2,4.45,-9.5),
+        Vector3(5.2,4.45,-9.5),Vector3(5.2,4.45,-15.0),
+        Vector3(0.0,4.45,-15.0),Vector3(0.0,4.45,-5.0),
+        Vector3(0.0,4.45,0.0),Vector3(-2.5,4.45,3.8),
+        Vector3(2.0,2.4,3.8),Vector3(6.5,0.45,3.8),
+        Vector3(6.5,0.45,10.5),Vector3(12.0,0.45,10.5),
+        Vector3(12.0,0.45,17.0),Vector3(6.5,0.45,17.0),
+        Vector3(6.5,0.45,10.5),Vector3(6.5,0.45,3.8),
+        Vector3(2.0,2.4,3.8),Vector3(-2.5,4.45,3.8),
+        Vector3(0.0,4.45,0.0),Vector3(0.0,4.45,-5.0)
     ]
 
 func _build_ui() -> void:

@@ -167,6 +167,7 @@ func _build_world() -> void:
     # Оформление стен: панели, обои и плинтусы добавляются только на целые участки,
     # поэтому отделка физически не заходит на дверные проёмы.
     _build_clean_wall_details()
+    _build_restroom_details()
     for row in range(3):
         for col in range(2):
             _build_school_desk("Кабинет 21 — парта",13.0+float(col)*4.0,-20.0+float(row)*2.65,4.35)
@@ -276,6 +277,23 @@ func _door_frame_z(z: float,center_y: float,x: float,width: float) -> void:
     _detail_box("Дверная коробка — верх",Vector3(x,center_y+1.78,z),Vector3(width+0.14,0.14,0.36),Color(0.55,0.39,0.23),0.025)
 
 
+func _build_restroom_details() -> void:
+    # Первый этаж: отдельный санитарный блок, отделённый от медкабинета.
+    _wall_x_segments("Туалет — перегородка к медкабинету",11.5,2.0,-22.4,-9.2,[-15.0],1.8,Color(0.76,0.75,0.69))
+    var partition_color := Color(0.80,0.82,0.80)
+    var ceramic := Color(0.86,0.87,0.83)
+    for i in range(3):
+        var stall_z: float = -20.0+float(i)*3.2
+        _solid_detail_box("Туалет — боковая перегородка",Vector3(8.8,1.05,stall_z),Vector3(2.8,2.1,0.10),partition_color,0.025)
+        _solid_detail_box("Туалет — дверца кабинки",Vector3(7.5,0.95,stall_z+1.35),Vector3(0.10,1.9,1.0),Color(0.70,0.74,0.72),0.025)
+        _solid_detail_box("Туалет — бачок",Vector3(5.3,0.85,stall_z),Vector3(0.48,0.72,0.34),ceramic,0.08)
+        _solid_detail_box("Туалет — основание",Vector3(5.3,0.22,stall_z+0.42),Vector3(0.52,0.34,0.72),ceramic,0.12)
+    for z in [-19.0,-15.5,-12.0]:
+        _solid_detail_box("Туалет — раковина",Vector3(10.3,0.88,z),Vector3(0.72,0.18,0.62),ceramic,0.08)
+        _detail_box("Туалет — зеркало",Vector3(10.72,2.05,z),Vector3(0.035,1.15,0.72),Color(0.38,0.55,0.61),0.03)
+    _detail_box("Туалет — указатель",Vector3(3.58,2.85,-15.0),Vector3(0.05,0.38,1.0),Color(0.22,0.43,0.36),0.03)
+
+
 func _build_clean_wall_details() -> void:
     # Smooth, continuous floor and ceiling edges; the corridor remains uncluttered.
     for floor_y in [0.0,4.2]:
@@ -342,8 +360,8 @@ func _build_campaign_map() -> void:
     _solid_detail_box("Кабинет труда — верстак",Vector3(-15.0,0.82,-0.5),Vector3(4.0,0.16,1.2),wood)
     _solid_detail_box("Кабинет труда — инструментальный шкаф",Vector3(-18.5,1.2,2.0),Vector3(0.8,2.4,1.2),green)
     _solid_detail_box("Раздевалка — шкафчики",Vector3(-17.5,1.2,-15.5),Vector3(5.0,2.4,0.55),Color(0.28,0.39,0.43))
-    _solid_detail_box("Медкабинет — кушетка",Vector3(17.0,0.55,5.5),Vector3(2.2,0.22,0.9),Color(0.82,0.84,0.82))
-    _solid_detail_box("Медкабинет — шкаф",Vector3(19.0,1.2,3.8),Vector3(0.65,2.4,1.0),Color(0.86,0.87,0.82))
+    _solid_detail_box("Медкабинет — кушетка",Vector3(16.0,0.55,-15.0),Vector3(2.2,0.22,0.9),Color(0.82,0.84,0.82))
+    _solid_detail_box("Медкабинет — шкаф",Vector3(19.0,1.2,-17.0),Vector3(0.65,2.4,1.0),Color(0.86,0.87,0.82))
     _solid_detail_box("Библиотека — книжный стеллаж",Vector3(-18.0,5.55,7.0),Vector3(0.55,2.4,6.5),wood)
     _solid_detail_box("Библиотека — стол для чтения",Vector3(-15.0,4.95,12.0),Vector3(3.2,0.16,1.4),wood)
     for i in range(4):

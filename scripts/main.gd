@@ -1588,7 +1588,7 @@ func _build_reference_school_corridors() -> void:
             _solid_detail_box("Гардероб — стойка для одежды",Vector3(x,1.75,z),Vector3(0.12,3.35,0.12),metal)
             _solid_detail_box("Гардероб — перекладина",Vector3(x,3.35,z),Vector3(3.35,0.12,0.16),wood_top)
             for hook in range(5):
-                var hz := z-1.35+float(hook)*0.68
+                var hz: float = float(z)-1.35+float(hook)*0.68
                 _detail_box("Гардероб — крючок",Vector3(x,3.18,hz),Vector3(0.08,0.28,0.08),Color(0.65,0.66,0.62),0.25)
                 # Simple hanging winter coats, with varied muted school-cloakroom colours.
                 var coat_colors := [Color(0.10,0.12,0.15),Color(0.23,0.25,0.28),Color(0.38,0.28,0.20),Color(0.48,0.39,0.32),Color(0.22,0.30,0.35)]

@@ -16,6 +16,10 @@ var enemy_active := false
 var enemy_speed := 4.2
 var game_started := false
 var sprinting := false
+var crouching := false
+var stamina := 100.0
+var is_hidden := false
+var player_capsule: CollisionShape3D
 var enemy_last_seen := Vector3.ZERO
 var enemy_alerted := false
 var yard_door_barrier: StaticBody3D
@@ -179,6 +183,7 @@ func _configure_campaign_items() -> void:
     _add_item("Выключатель 3",Vector3(44.0,1.4,80.0),"switch_c",Color(0.92,0.7,0.12))
     _add_item("Автобусная остановка",Vector3(61.0,0.6,66.0),"bus_stop",Color(0.25,0.55,0.72))
     _add_item("Тупик между гаражами",Vector3(-61.0,0.5,90.0),"dead_end",Color(0.55,0.18,0.15))
+    _add_item("Шкафчик для укрытия",Vector3(-17.0,4.55,-2.0),"hiding_spot",Color(0.18,0.32,0.38))
     var secret_positions := [Vector3(7.5,4.55,-19.0),Vector3(-17.0,4.65,-4.0),Vector3(15.0,4.65,14.0),Vector3(-15.0,0.55,15.0),Vector3(17.0,0.55,-5.0),Vector3(42.0,0.55,86.0),Vector3(62.0,0.55,70.0)]
     for i in range(secret_positions.size()):
         _add_item("Секрет %d" % (i+1),secret_positions[i],"secret_%d" % (i+1),Color(0.92,0.62,0.2))
@@ -709,6 +714,7 @@ func _build_player() -> void:
     player.name = "Player"
     player.position = Vector3(6.2,4.48,-20.5)
     var capsule := CollisionShape3D.new()
+    player_capsule = capsule
     var cs := CapsuleShape3D.new()
     cs.radius = 0.38
     cs.height = 1.8
@@ -943,6 +949,19 @@ func _build_ui() -> void:
     jump_button.focus_mode = Control.FOCUS_NONE
     jump_button.pressed.connect(_jump)
     layer.add_child(jump_button)
+    var crouch_button := Button.new()
+    crouch_button.text = "ПРИСЕСТЬ"
+    crouch_button.anchor_left = 1
+    crouch_button.anchor_right = 1
+    crouch_button.anchor_top = 1
+    crouch_button.anchor_bottom = 1
+    crouch_button.offset_left = -340
+    crouch_button.offset_right = -190
+    crouch_button.offset_top = -104
+    crouch_button.offset_bottom = -42
+    crouch_button.add_theme_font_size_override("font_size",15)
+    crouch_button.pressed.connect(_toggle_crouch)
+    layer.add_child(crouch_button)
 
     drop_button = Button.new()
     drop_button.text = "ВЫБРОСИТЬ"
@@ -1114,7 +1133,14 @@ func _physics_process(delta: float) -> void:
     if Input.is_key_pressed(KEY_D): axis.x += 1
     axis = axis.limit_length(1.0)
     var direction := (player.transform.basis * Vector3(axis.x,0,axis.y)).normalized()
-    var current_speed := SPRINT_SPEED if sprinting or Input.is_key_pressed(KEY_SHIFT) else SPEED
+    var wants_sprint := sprinting or Input.is_key_pressed(KEY_SHIFT)
+    if wants_sprint and axis.length() > 0.1 and stamina > 0.0 and not crouching:
+        stamina = maxf(0.0,stamina-delta*27.0)
+    else:
+        stamina = minf(100.0,stamina+delta*17.0)
+    var current_speed := SPRINT_SPEED if wants_sprint and stamina > 0.0 and not crouching else SPEED
+    if crouching:
+        current_speed *= 0.48
     player.velocity.x = direction.x * current_speed
     player.velocity.z = direction.z * current_speed
     if not player.is_on_floor():
@@ -1183,14 +1209,26 @@ func _enemy_direction_clear(direction: Vector3,distance: float) -> bool:
     query.exclude = [enemy.get_rid(),player.get_rid()]
     return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
+func _toggle_crouch() -> void:
+    crouching = not crouching
+    if is_instance_valid(player_capsule):
+        var capsule_shape := player_capsule.shape as CapsuleShape3D
+        capsule_shape.height = 1.25 if crouching else 1.8
+        player_capsule.position.y = 0.63 if crouching else 0.9
+    camera.position.y = 1.08 if crouching else 1.58
+    _message("Ты присел." if crouching else "Ты встал.")
+
 func _jump() -> void:
     if player.is_on_floor():
         player.velocity.y = 6.0
 
 func _enemy_can_see_player() -> bool:
+    if is_hidden:
+        return false
     var from := enemy.global_position + Vector3(0,1.8,0)
     var to := player.global_position + Vector3(0,1.35,0)
-    if from.distance_to(to) > 24.0:
+    var vision_range := 10.0 if crouching else 24.0
+    if from.distance_to(to) > vision_range:
         return false
     var query := PhysicsRayQueryParameters3D.create(from, to)
     query.exclude = [player.get_rid(),enemy.get_rid()]
@@ -1473,6 +1511,10 @@ func _interact() -> void:
             _activate_switch(interact_target)
         "switch_c":
             _activate_switch(interact_target)
+        "hiding_spot":
+            is_hidden = not is_hidden
+            player.visible = not is_hidden
+            _message("Ты спрятался в шкафчике. Нажми ДЕЙСТВИЕ, чтобы выйти." if is_hidden else "Ты вышел из укрытия.")
         "bus_stop":
             if phone_called:
                 _finish("bus")
@@ -1542,7 +1584,7 @@ func _pickup(item: Node3D, id: String) -> void:
 
 func _update_status() -> void:
     var count := inventory.size()
-    status_label.text = "ПОБЕГ ОТ ЕГОРА 3D\nЗадание %d/13 | Предметов: %d | Секреты: %d/7\n%s" % [mini(mission_step+1,13),count,secrets_found,mission_names[clampi(mission_step,0,mission_names.size()-1)]]
+    status_label.text = "ПОБЕГ ОТ ЕГОРА 3D\nЗадание %d/13 | Предметов: %d | Секреты: %d/7\nВыносливость: %d%%\n%s" % [mini(mission_step+1,13),count,secrets_found,int(stamina),mission_names[clampi(mission_step,0,mission_names.size()-1)]]
 
 func _mark(id: String) -> String:
     return "✓" if inventory.has(id) else "—"

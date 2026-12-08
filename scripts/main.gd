@@ -1453,6 +1453,7 @@ func _interact() -> void:
             _pickup(interact_target,id)
             if is_instance_valid(gym_door_barrier):
                 gym_door_barrier.queue_free()
+            _consume_inventory_item("key_cabinet")
             mission_step = 3
             _message("Код подошёл! Ключ от спортзала найден, дверь открыта.")
         "scissors":
@@ -1492,6 +1493,11 @@ func _interact() -> void:
                 _message("Замок закручен. Нужна отвёртка из кабинета труда.")
                 return
             storeroom_open = true
+            _consume_inventory_item("key_gym")
+            _consume_inventory_item("battery")
+            _consume_inventory_item("screwdriver")
+            interact_target.visible = false
+            interact_target.set_meta("taken",true)
             _set_campaign_item_visible("exit_key",true)
             _message("Подсобка открыта! Внутри лежит ключ запасного выхода.")
             mission_step = 7

@@ -25,6 +25,7 @@ var enemy_alerted := false
 var yard_door_barrier: StaticBody3D
 var boards_barrier: StaticBody3D
 var class_door_barrier: StaticBody3D
+var gym_door_barrier: StaticBody3D
 var menu_layer: CanvasLayer
 var sprint_button: Button
 var roof_unlocked := false
@@ -56,6 +57,9 @@ var ending_choice := ""
 var interaction_message := ""
 var interaction_message_timer := 0.0
 var mission_step := 0
+var locker_unlocked := false
+var code_dialog: AcceptDialog
+var code_input: LineEdit
 var computer_solved := false
 var storeroom_open := false
 var power_on := false
@@ -67,7 +71,7 @@ var game_start_ticks := 0
 var mission_names := [
     "Найди ключ от кабинета №21",
     "Открой компьютерный кабинет и узнай код 2415",
-    "Открой шкафчик с кодом 2415",
+    "Введи код 2415 и забери ключ от спортзала",
     "Найди инструмент и открой баскетбольный мяч",
     "Найди батарейку в столовой",
     "Найди отвёртку в кабинете труда",
@@ -105,6 +109,7 @@ func _build_world() -> void:
     _add_box("Перегородка класса — южная", Vector3(7,2,-9.0), Vector3(0.35,5.0,12.0), Color(0.72,0.7,0.63))
     _add_box("Стена спортзала — левая часть",Vector3(-13.025,2,8),Vector3(7.95,4,0.35),Color(0.48,0.5,0.52))
     _add_box("Стена спортзала — правая часть",Vector3(-2.975,2,8),Vector3(7.95,4,0.35),Color(0.48,0.5,0.52))
+    gym_door_barrier = _add_box("Запертая дверь спортзала",Vector3(-8.0,1.5,8.2),Vector3(2.1,3.0,0.18),Color(0.30,0.22,0.16))
     yard_door_barrier = _add_box("Запертая дверь во двор", Vector3(0,2,22.7), Vector3(5,4,0.3), Color(0.25,0.32,0.38))
     boards_barrier = _add_box("Доски на проходе", Vector3(0,1.35,19.5), Vector3(4.5,2.7,0.18), Color(0.38,0.22,0.12))
     _add_box("Двор", Vector3(0,-0.55,31), Vector3(42,0.4,18), Color(0.22,0.28,0.22))
@@ -147,6 +152,9 @@ func _build_world() -> void:
 
 
 func _configure_campaign_items() -> void:
+    for child in get_children():
+        if child.name in ["Вертолёт-площадка","Снегоуборщик-площадка","Корпус вертолёта","Кабина вертолёта","Хвост вертолёта","Ротор","Корпус снегоуборщика","Кабина снегоуборщика"]:
+            child.queue_free()
     for item in world_items:
         if not is_instance_valid(item):
             continue
@@ -169,15 +177,16 @@ func _configure_campaign_items() -> void:
             item.position = Vector3(14.0,0.55,15.0)
             item.visible = false
             item.set_meta("taken",true)
-    _add_item("Ключ из шкафчика 2415",Vector3(17.0,4.72,10.0),"key_cabinet",Color(0.95,0.72,0.12))
+    _add_item("Ключ от спортзала из шкафчика",Vector3(17.0,4.72,10.0),"key_cabinet",Color(0.95,0.72,0.12))
     world_items.back().visible = false
     world_items.back().set_meta("taken",true)
-    _add_item("Батарейка из столовой",Vector3(17.0,0.48,-3.0),"battery",Color(0.24,0.82,0.35))
+    _add_item("Кодовый шкафчик",Vector3(17.0,4.65,10.0),"locker_control",Color(0.22,0.35,0.42))
+    _add_item("Батарейка из столовой",Vector3(12.0,0.48,-3.0),"battery",Color(0.24,0.82,0.35))
     _add_item("Отвёртка из кабинета труда",Vector3(-15.0,0.55,-2.0),"screwdriver",Color(0.65,0.68,0.72))
     _add_item("Телефон у остановки",Vector3(57.0,0.55,65.0),"phone",Color(0.12,0.16,0.2))
     _add_item("Зарядное устройство",Vector3(42.0,0.55,84.0),"charger",Color(0.78,0.78,0.72))
     _add_item("Компьютерный терминал",Vector3(15.0,4.65,10.0),"computer_terminal",Color(0.15,0.42,0.72))
-    _add_item("Дверь подсобки",Vector3(14.0,0.55,12.0),"storeroom_door",Color(0.42,0.25,0.13))
+    _add_item("Дверь подсобки",Vector3(0.0,0.55,17.0),"storeroom_door",Color(0.42,0.25,0.13))
     _add_item("Выключатель 1",Vector3(42.0,1.4,80.0),"switch_a",Color(0.92,0.7,0.12))
     _add_item("Выключатель 2",Vector3(43.0,1.4,80.0),"switch_b",Color(0.92,0.7,0.12))
     _add_item("Выключатель 3",Vector3(44.0,1.4,80.0),"switch_c",Color(0.92,0.7,0.12))
@@ -206,10 +215,13 @@ func _build_campaign_map() -> void:
     for i in range(4):
         _detail_box("Корешки книг",Vector3(-17.68,5.1+float(i)*0.45,5.0),Vector3(0.08,0.34,4.8),[Color(0.46,0.18,0.12),Color(0.18,0.31,0.42),Color(0.44,0.39,0.2),Color(0.22,0.37,0.29)][i])
     _solid_detail_box("Учительская — большой стол",Vector3(15.0,4.95,12.0),Vector3(4.5,0.16,1.5),wood)
-    _solid_detail_box("Компьютерный кабинет — стол",Vector3(-15.0,4.9,4.0),Vector3(5.0,0.16,1.1),wood)
-    for x in [-17.0,-14.0]:
-        _solid_detail_box("Компьютерный кабинет — системный блок",Vector3(x,4.55,4.0),Vector3(0.38,0.65,0.48),Color(0.16,0.18,0.2))
-        _detail_box("Компьютерный кабинет — монитор",Vector3(x,5.45,3.8),Vector3(0.9,0.7,0.12),Color(0.12,0.2,0.25))
+    _solid_detail_box("Кабинет №21 — стол учителя",Vector3(10.0,4.75,-18.5),Vector3(2.4,0.16,1.0),wood)
+    _solid_detail_box("Кабинет №21 — тумба стола",Vector3(10.0,4.4,-18.5),Vector3(0.75,0.72,0.85),Color(0.30,0.19,0.12))
+    _solid_detail_box("Компьютерный кабинет — стол",Vector3(15.0,4.9,10.0),Vector3(5.0,0.16,1.1),wood)
+    for x in [13.5,16.5]:
+        _solid_detail_box("Компьютерный кабинет — системный блок",Vector3(x,4.55,10.0),Vector3(0.38,0.65,0.48),Color(0.16,0.18,0.2))
+        _detail_box("Компьютерный кабинет — монитор",Vector3(x,5.45,9.8),Vector3(0.9,0.7,0.12),Color(0.12,0.2,0.25))
+    _solid_detail_box("Учительская — стол с ящиками",Vector3(15.0,4.85,16.0),Vector3(2.8,0.16,1.0),wood)
     _solid_detail_box("Музыкальный класс — пианино",Vector3(15.0,4.9,4.0),Vector3(3.2,1.0,0.9),Color(0.12,0.13,0.15),0.2)
     _solid_detail_box("Музыкальный класс — шкаф нот",Vector3(19.0,5.5,7.0),Vector3(0.65,2.3,1.4),wood)
     _solid_detail_box("Гараж — левая стена",Vector3(33.0,2.5,84.0),Vector3(0.3,5.0,9.0),Color(0.42,0.45,0.47))
@@ -1429,14 +1441,20 @@ func _interact() -> void:
             computer_solved = true
             mission_step = 2
             _set_campaign_item_visible("key_cabinet",true)
-        "key_cabinet":
+        "locker_control":
             if not computer_solved:
-                _message("Сначала разгадай загадку на компьютере.")
+                _message("Сначала включи компьютер и прочитай загадку.")
+                return
+            _open_code_dialog()
+        "key_cabinet":
+            if not locker_unlocked:
+                _message("Шкафчик ещё закрыт. Введи код 2415.")
                 return
             _pickup(interact_target,id)
-            _consume_inventory_item("key_cabinet")
+            if is_instance_valid(gym_door_barrier):
+                gym_door_barrier.queue_free()
             mission_step = 3
-            _message("Шкафчик открыт кодом 2415. Инструмент найден!")
+            _message("Код подошёл! Ключ от спортзала найден, дверь открыта.")
         "scissors":
             _pickup(interact_target,id)
             mission_step = 3
@@ -1526,6 +1544,33 @@ func _interact() -> void:
         _:
             _pickup(interact_target,id)
     _update_status()
+
+
+func _open_code_dialog() -> void:
+    if is_instance_valid(code_dialog):
+        code_dialog.popup_centered()
+        return
+    code_dialog = AcceptDialog.new()
+    code_dialog.title = "КОДОВЫЙ ШКАФЧИК"
+    code_dialog.dialog_text = "Введи четырёхзначный код из загадки на компьютере."
+    code_dialog.ok_button_text = "ОТКРЫТЬ"
+    code_input = LineEdit.new()
+    code_input.placeholder_text = "Код"
+    code_input.max_length = 4
+    code_input.custom_minimum_size = Vector2(260,42)
+    code_dialog.add_child(code_input)
+    code_dialog.confirmed.connect(_submit_locker_code)
+    add_child(code_dialog)
+    code_dialog.popup_centered(Vector2i(420,220))
+
+
+func _submit_locker_code() -> void:
+    if code_input.text.strip_edges() == "2415":
+        locker_unlocked = true
+        _set_campaign_item_visible("key_cabinet",true)
+        _message("Шкафчик открыт! Забери ключ от спортзала.")
+    else:
+        _message("Неверный код. Подсказка: ответ на загадку — часы.")
 
 
 func _consume_inventory_item(item_id: String) -> void:

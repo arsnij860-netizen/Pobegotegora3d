@@ -1181,6 +1181,18 @@ func _solid_detail_box(n: String, p: Vector3, size: Vector3, color: Color, metal
     add_child(body)
     return body
 
+func _add_collision_box(n: String, p: Vector3, size: Vector3) -> StaticBody3D:
+    var body := StaticBody3D.new()
+    body.name = n
+    body.position = p
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
+    return body
+
 func _build_school_desk(n: String, x: float, z: float, floor_y: float) -> void:
     var top_color := Color(0.57,0.39,0.24)
     var frame_color := Color(0.24,0.28,0.29)
@@ -1227,10 +1239,10 @@ func _build_school_details() -> void:
     _detail_box("Кольцо", Vector3(-8,2.62,7.55), Vector3(0.85,0.06,0.08), Color(0.88,0.25,0.08), 0.4)
     # Outdoor details: lamps, trees, benches and helicopter/snow machine silhouettes.
     for x in [-18.0,18.0]:
-        _detail_box("Столб фонаря", Vector3(x,2.8,31), Vector3(0.16,5.6,0.16), steel, 0.65)
+        _solid_detail_box("Столб фонаря",Vector3(x,2.8,31),Vector3(0.16,5.6,0.16),steel,0.65)
         _detail_box("Фонарь", Vector3(x,5.7,31), Vector3(0.8,0.16,0.42), Color(1.0,0.85,0.55))
     for x in [-17.0,17.0]:
-        var trunk := _detail_box("Ствол дерева", Vector3(x,1.1,38), Vector3(0.48,2.2,0.48), Color(0.28,0.18,0.1))
+        var trunk := _solid_detail_box("Ствол дерева",Vector3(x,1.1,38),Vector3(0.48,2.2,0.48),Color(0.28,0.18,0.1))
         var crown := MeshInstance3D.new()
         var crown_mesh := SphereMesh.new()
         crown_mesh.radius = 1.45
@@ -1305,6 +1317,7 @@ func _build_vase_model(origin: Vector3) -> void:
     _detail_torus("Ваза — золотистый ободок", origin + Vector3(0,1.18,0), 0.16, 0.205, Color(0.78,0.61,0.27), 0.68)
     _detail_torus("Ваза — декоративная полоса", origin + Vector3(0,0.55,0), 0.37, 0.395, Color(0.72,0.56,0.25), 0.58)
     _detail_cylinder("Ваза — внутреннее отверстие", origin + Vector3(0,1.045,0), 0.145, 0.018, Color(0.025,0.045,0.06))
+    _add_collision_box("Коллизия вазы",origin+Vector3(0,0.58,0),Vector3(0.72,1.16,0.72))
 
 func _build_car_model(origin: Vector3) -> void:
     var paint := _make_material(Color(0.12,0.28,0.62), 0.28, 0.42)
@@ -1312,6 +1325,7 @@ func _build_car_model(origin: Vector3) -> void:
     var rubber := _make_material(Color(0.025,0.028,0.032), 0.96)
     var chrome := _make_material(Color(0.62,0.66,0.7), 0.22, 0.82)
     # Low, compact school-staff car with separate body, bonnet and cabin.
+    _add_collision_box("Коллизия автомобиля",origin+Vector3(0,1.0,0),Vector3(4.5,1.9,2.1))
     _detail_box("Автомобиль — днище", origin + Vector3(0,0.68,0), Vector3(4.1,0.42,1.85), Color(0.09,0.1,0.12), 0.35)
     _detail_box("Автомобиль — кузов", origin + Vector3(0,0.92,0), Vector3(4.25,0.58,1.95), Color(0.12,0.28,0.62), 0.42)
     _detail_box("Автомобиль — капот", origin + Vector3(-1.22,1.22,0), Vector3(1.48,0.22,1.88), Color(0.15,0.34,0.72), 0.38)
@@ -1354,6 +1368,7 @@ func _build_roof_access() -> void:
 
 func _build_bushes() -> void:
     for p in [Vector3(12.1,0.55,31.7),Vector3(13.5,0.55,31.5),Vector3(14.4,0.55,32.5),Vector3(12.5,0.55,33.2)]:
+        _add_collision_box("Коллизия куста",p,Vector3(1.25,1.1,1.25))
         var bush := MeshInstance3D.new()
         var mesh := SphereMesh.new()
         mesh.radius = 0.85

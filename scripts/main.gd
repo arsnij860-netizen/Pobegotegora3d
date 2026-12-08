@@ -528,9 +528,6 @@ func _refresh_inventory_ui() -> void:
         "snow_key": "Ключ машины",
         "crowbar": "Лом",
         "key_bush": "Ключ кустов",
-        "key_roof": "Ключ крыши",
-        "crowbar": "Лом",
-        "key_bush": "Ключ кустов",
         "key_roof": "Ключ крыши"
     }
     for i in range(3):
@@ -678,15 +675,6 @@ func _show_main_menu() -> void:
     play.add_theme_font_size_override("font_size", 27)
     play.pressed.connect(_show_mode_menu)
     menu_layer.add_child(play)
-    var network := Button.new()
-    network.text = "СЕТЕВАЯ ИГРА — СКОРО"
-    network.disabled = true
-    network.anchor_left = 0.3
-    network.anchor_right = 0.7
-    network.anchor_top = 0.67
-    network.anchor_bottom = 0.8
-    menu_layer.add_child(network)
-
 func _show_mode_menu() -> void:
     for child in menu_layer.get_children():
         child.queue_free()

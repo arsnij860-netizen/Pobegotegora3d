@@ -153,6 +153,8 @@ func _build_world() -> void:
 
 
 func _configure_campaign_items() -> void:
+    if is_instance_valid(boards_barrier):
+        boards_barrier.queue_free()
     for child in get_children():
         if child.name in ["Вертолёт-площадка","Снегоуборщик-площадка","Корпус вертолёта","Кабина вертолёта","Хвост вертолёта","Ротор","Корпус снегоуборщика","Кабина снегоуборщика"]:
             child.queue_free()
@@ -175,7 +177,7 @@ func _configure_campaign_items() -> void:
             item.set_meta("taken",true)
             gym_key_item = item
         elif item_id == "exit_key":
-            item.position = Vector3(14.0,0.55,15.0)
+            item.position = Vector3(-3.0,0.55,17.0)
             item.visible = false
             item.set_meta("taken",true)
     _add_item("Ключ от спортзала из шкафчика",Vector3(17.0,4.72,10.0),"key_cabinet",Color(0.95,0.72,0.12))
@@ -236,6 +238,14 @@ func _build_campaign_map() -> void:
     for x in [58.0,64.0]:
         _solid_detail_box("Автобусная остановка — стойка",Vector3(x,1.35,66.0),Vector3(0.12,2.7,0.12),Color(0.18,0.22,0.24),0.4)
     _solid_detail_box("Автобусная остановка — скамейка",Vector3(61.0,0.65,66.8),Vector3(3.2,0.14,0.55),wood)
+    _solid_detail_box("Автобус — кузов",Vector3(72.0,1.35,66.0),Vector3(10.0,2.4,3.0),Color(0.72,0.76,0.72),0.15)
+    _solid_detail_box("Автобус — крыша",Vector3(72.0,2.65,66.0),Vector3(9.8,0.18,2.9),Color(0.72,0.76,0.72),0.15)
+    for x in [68.5,71.0,73.5,76.0]:
+        _detail_box("Автобус — окно",Vector3(x,2.0,64.45),Vector3(1.9,1.0,0.05),Color(0.16,0.30,0.38),0.15)
+    for x in [68.5,75.5]:
+        var bus_wheel := _detail_cylinder("Автобус — колесо",Vector3(x,0.55,64.4),0.48,0.24,Color(0.04,0.05,0.06),0.1,20)
+        bus_wheel.rotation.x = PI*0.5
+    _detail_box("Подсобка — дверь",Vector3(0.0,1.55,17.0),Vector3(2.0,3.1,0.08),Color(0.34,0.21,0.12))
     _solid_detail_box("Тупик — стена",Vector3(-61.0,2.2,91.0),Vector3(10.0,4.4,0.35),Color(0.78,0.76,0.69))
     for x in [35.0,52.0,70.0]:
         _solid_detail_box("Уличный фонарь у остановки",Vector3(x,4.0,58.0),Vector3(0.14,8.0,0.14),Color(0.22,0.25,0.27),0.5)

@@ -1408,7 +1408,8 @@ func _interact() -> void:
         return
     var id: String = str(interact_target.get_meta("item_id",""))
     if id.begins_with("secret_"):
-        _pickup(interact_target,id)
+        interact_target.visible = false
+        interact_target.set_meta("taken",true)
         secrets_found = mini(secrets_found+1,7)
         _message("Секрет найден! Всего: %d/7" % secrets_found)
         return
@@ -1573,7 +1574,7 @@ func _pickup(item: Node3D, id: String) -> void:
             free_slot = i
             break
     if free_slot == -1:
-        _message("Все 3 слота заняты! Выбери предмет и нажми «ВЫБРОСИТЬ».")
+        _message("Все 5 слотов заняты! Выбери предмет и нажми «ВЫБРОСИТЬ».")
         return
     inventory[id] = true
     inventory_slots[free_slot] = id

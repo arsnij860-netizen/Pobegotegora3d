@@ -134,7 +134,6 @@ func _build_world() -> void:
         _wall_z_segments("Восточное крыло — северная перегородка",cy,-9.0,3.55,20.6,5.0,1.9,wall_color)
         _wall_z_segments("Восточное крыло — южная перегородка",cy,8.0,3.55,20.6,5.0,2.1,wall_color)
     # Спортзал — отдельное помещение с широким дверным проёмом.
-    _wall_z_segments("Спортзал — стена у коридора",2.0,8.0,-20.6,-3.55,-8.0,2.1,wall_color)
     gym_door_barrier = _add_box("Запертая дверь спортзала",Vector3(-8.0,1.5,8.12),Vector3(2.1,3.0,0.16),Color(0.30,0.22,0.16))
     class_door_barrier = _add_box("Запертая дверь стартового класса",Vector3(3.8,6.2,-15.0),Vector3(0.18,3.5,2.5),Color(0.30,0.20,0.13))
     _detail_box("Окошко двери класса",Vector3(3.68,6.75,-15.0),Vector3(0.035,0.9,1.05),Color(0.22,0.39,0.49),0.08)
@@ -960,6 +959,71 @@ func _build_enemy() -> void:
         Vector3(-2.5,4.45,3.8),Vector3(0.0,4.45,0.0)
     ]
 
+func _build_enemy_navigation() -> void:
+    enemy_navigation.clear()
+    var points := {
+        0: Vector3(0,0.48,-18), 1: Vector3(0,0.48,-10), 2: Vector3(0,0.48,-2),
+        3: Vector3(0,0.48,8), 4: Vector3(0,0.48,18), 5: Vector3(0,0.48,22),
+        6: Vector3(0,0.48,31),
+        7: Vector3(0,0.95,6.0), 8: Vector3(0,2.0,4.3),
+        9: Vector3(0,3.2,2.0), 10: Vector3(0,4.48,0.0),
+        11: Vector3(0,4.48,-8), 12: Vector3(0,4.48,-18),
+        13: Vector3(0,4.48,10), 14: Vector3(0,4.48,18),
+        15: Vector3(4.6,4.48,-15), 16: Vector3(10,4.48,-18),
+        17: Vector3(4.6,4.48,12), 18: Vector3(15,4.48,10),
+        19: Vector3(-4.6,0.48,-1), 20: Vector3(-15,0.48,-0.5),
+        21: Vector3(4.6,0.48,-5), 22: Vector3(15,0.48,-5),
+        23: Vector3(-4.6,0.48,14), 24: Vector3(-10,0.48,14),
+        25: Vector3(4.6,0.48,14), 26: Vector3(15,0.48,14)
+    }
+    for id in points.keys():
+        enemy_navigation.add_point(int(id),points[id])
+    var edges := [
+        [0,1],[1,2],[2,3],[3,4],[4,5],[5,6],
+        [3,7],[7,8],[8,9],[9,10],[10,11],[11,12],[10,13],[13,14],
+        [12,15],[15,16],[13,17],[17,18],
+        [2,19],[19,20],[1,21],[21,22],
+        [4,23],[23,24],[4,25],[25,26]
+    ]
+    for edge in edges:
+        enemy_navigation.connect_points(int(edge[0]),int(edge[1]),true)
+    enemy_patrol_points = [
+        points[16],points[12],points[11],points[10],points[13],
+        points[18],points[17],points[13],points[10],points[9],
+        points[8],points[7],points[3],points[23],points[24],
+        points[23],points[3],points[2],points[19],points[20],
+        points[19],points[2],points[1],points[21],points[22]
+    ]
+    enemy_patrol_index = 0
+    enemy_path.clear()
+    enemy_path_timer = 0.0
+
+
+func _nearest_enemy_nav_point(position: Vector3) -> int:
+    var best_id := -1
+    var best_distance := INF
+    for id in enemy_navigation.get_point_ids():
+        var distance := enemy_navigation.get_point_position(id).distance_squared_to(position)
+        if distance < best_distance:
+            best_distance = distance
+            best_id = id
+    return best_id
+
+
+func _refresh_enemy_path(target_position: Vector3) -> void:
+    var start_id := _nearest_enemy_nav_point(enemy.global_position)
+    var end_id := _nearest_enemy_nav_point(target_position)
+    enemy_path.clear()
+    enemy_path_index = 0
+    if start_id < 0 or end_id < 0:
+        return
+    var ids := enemy_navigation.get_id_path(start_id,end_id)
+    for id in ids:
+        enemy_path.append(enemy_navigation.get_point_position(id))
+    if not enemy_path.is_empty() and enemy.global_position.distance_to(enemy_path[0]) < 0.9:
+        enemy_path_index = 1
+
+
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
     layer.layer = 5
@@ -1320,42 +1384,43 @@ func _physics_process(delta: float) -> void:
             move_speed = enemy_speed
         else:
             target_position = enemy_patrol_points[enemy_patrol_index]
-            if Vector2(enemy.global_position.x-target_position.x,enemy.global_position.z-target_position.z).length() < 0.7:
+            if enemy.global_position.distance_to(target_position) < 0.85:
                 enemy_patrol_index = (enemy_patrol_index+1) % enemy_patrol_points.size()
                 target_position = enemy_patrol_points[enemy_patrol_index]
-        var flat_target := Vector3(target_position.x-enemy.global_position.x,0.0,target_position.z-enemy.global_position.z)
-        if flat_target.length() > 0.35:
-            enemy.look_at(Vector3(target_position.x,enemy.global_position.y,target_position.z))
+        enemy_path_timer -= delta
+        if enemy_path_timer <= 0.0 or enemy_path.is_empty():
+            _refresh_enemy_path(target_position)
+            enemy_path_timer = 0.55
+        while enemy_path_index < enemy_path.size() and enemy.global_position.distance_to(enemy_path[enemy_path_index]) < 0.85:
+            enemy_path_index += 1
+        var next_position := target_position
+        if enemy_path_index < enemy_path.size():
+            next_position = enemy_path[enemy_path_index]
+        var flat_target := Vector3(next_position.x-enemy.global_position.x,0.0,next_position.z-enemy.global_position.z)
+        if flat_target.length() > 0.25:
             var move_direction := flat_target.normalized()
-            enemy_avoid_timer = maxf(0.0,enemy_avoid_timer-delta)
-            if enemy_avoid_timer <= 0.0 and not _enemy_direction_clear(move_direction,1.45):
-                var side_left := Vector3(-move_direction.z,0.0,move_direction.x)
-                var side_right := -side_left
-                var left_clear := _enemy_direction_clear(side_left,1.25)
-                var right_clear := _enemy_direction_clear(side_right,1.25)
-                if left_clear and right_clear:
-                    var left_goal := enemy.global_position + side_left*1.1
-                    var right_goal := enemy.global_position + side_right*1.1
-                    enemy_avoid_direction = side_left if left_goal.distance_to(target_position) < right_goal.distance_to(target_position) else side_right
-                elif left_clear:
-                    enemy_avoid_direction = side_left
-                elif right_clear:
-                    enemy_avoid_direction = side_right
-                else:
-                    enemy_avoid_direction = -move_direction
-                enemy_avoid_timer = 0.85
-            if enemy_avoid_timer > 0.0:
-                move_direction = (move_direction*0.35 + enemy_avoid_direction*0.9).normalized()
+            # Короткий боковой манёвр при столкновении; маршрут A* затем пересчитывается.
+            if not _enemy_direction_clear(move_direction,0.8):
+                var left := Vector3(-move_direction.z,0.0,move_direction.x)
+                var right := -left
+                if _enemy_direction_clear(left,0.9):
+                    move_direction = (move_direction*0.35+left*0.65).normalized()
+                elif _enemy_direction_clear(right,0.9):
+                    move_direction = (move_direction*0.35+right*0.65).normalized()
+                enemy_path_timer = 0.0
             enemy.look_at(Vector3(enemy.global_position.x+move_direction.x,enemy.global_position.y,enemy.global_position.z+move_direction.z))
-            enemy.velocity.x = move_direction.x * move_speed
-            enemy.velocity.z = move_direction.z * move_speed
+            enemy.velocity.x = move_direction.x*move_speed
+            enemy.velocity.z = move_direction.z*move_speed
+            var height_delta := next_position.y-enemy.global_position.y
+            if absf(height_delta) > 0.28 and enemy.is_on_floor():
+                enemy.velocity.y = clampf(height_delta*2.0,-2.8,2.8)
         else:
             enemy.velocity.x = move_toward(enemy.velocity.x,0.0,12.0*delta)
             enemy.velocity.z = move_toward(enemy.velocity.z,0.0,12.0*delta)
         if not enemy.is_on_floor():
             enemy.velocity.y -= 20.0*delta
-        else:
-            enemy.velocity.y = minf(enemy.velocity.y,0.0)
+        elif enemy.velocity.y < 0.0:
+            enemy.velocity.y = 0.0
         enemy.move_and_slide()
         if enemy_hunt_enabled and enemy.global_position.distance_to(player.global_position) < 1.35:
             _caught()

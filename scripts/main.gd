@@ -209,7 +209,7 @@ func _build_first_floor_reference() -> void:
             for dx in [-1.7,1.7]:
                 _detail_box("Гардероб — металлическая стойка",Vector3(x+dx,1.78,z),Vector3(0.12,3.35,0.12),dark_metal)
             for hook in range(7):
-                var hx := x-1.5+float(hook)*0.5
+                var hx: float = x-1.5+float(hook)*0.5
                 _detail_box("Крючок гардероба",Vector3(hx,2.36,z-0.25),Vector3(0.06,0.22,0.12),steel,0.65)
                 _detail_box("Крючок — загиб",Vector3(hx,2.25,z-0.31),Vector3(0.06,0.08,0.2),steel,0.65)
         # Wooden cubbies for shoes and school bags along the wall.
@@ -234,7 +234,7 @@ func _build_first_floor_reference() -> void:
             _detail_box("Оконная рама первого этажа",Vector3(-20.42,2.45,z+dz),Vector3(0.12,2.05,0.1),Color(0.88,0.89,0.86))
         _detail_box("Подоконник первого этажа",Vector3(-20.2,1.42,z),Vector3(0.55,0.12,4.15),Color(0.82,0.81,0.75))
         for blind in range(9):
-            var bz := z-1.8+float(blind)*0.45
+            var bz: float = z-1.8+float(blind)*0.45
             _detail_box("Вертикальная жалюзи",Vector3(-20.28,3.55,bz),Vector3(0.035,0.75,0.22),Color(0.83,0.39,0.31))
     # Ceiling light panels like the fluorescent fixtures in the reference.
     for x in [-15.0,-5.0,5.0,15.0]:

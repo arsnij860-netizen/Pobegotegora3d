@@ -9,6 +9,9 @@ var enemy: CharacterBody3D
 var enemy_patrol_points: Array[Vector3] = []
 var enemy_patrol_index := 0
 var enemy_hunt_enabled := false
+var enemy_avoid_direction := Vector3.ZERO
+var enemy_avoid_timer := 0.0
+var gym_key_item: Node3D
 var enemy_active := false
 var enemy_speed := 4.2
 var game_started := false
@@ -81,13 +84,16 @@ func _build_world() -> void:
     _add_box("Учительский стол", Vector3(-5,0.65,-7), Vector3(3.2,1.3,1.3), Color(0.34,0.2,0.12))
     _add_box("Спортивная площадка", Vector3(-8,-0.05,13), Vector3(14,0.2,8), Color(0.16,0.24,0.31))
     _build_vase_model(Vector3(16,4.35,-18))
-    _add_item("Баскетбольный мяч", Vector3(-9,0.55,12), "basketball", Color(0.85,0.31,0.08))
+    _add_item("Баскетбольный мяч",Vector3(-9,0.55,12),"basketball",Color(0.85,0.31,0.08))
     _add_box("Вертолёт-площадка", Vector3(-10,0.05,29), Vector3(7,0.2,5), Color(0.25,0.27,0.28))
     _add_box("Снегоуборщик-площадка", Vector3(10,0.05,29), Vector3(7,0.2,5), Color(0.28,0.3,0.22))
     _add_item("Ключ от класса", Vector3(11,4.85,-13), "key_class", Color(1,0.82,0.12))
     _add_item("Ключ из вазы", Vector3(16,4.95,-18), "key_vase", Color(1,0.82,0.12))
     _add_item("Ножницы", Vector3(-5,1.45,-7), "scissors", Color(0.72,0.78,0.82))
-    _add_item("Ключ спортзала", Vector3(-8,0.55,5), "key_gym", Color(1,0.82,0.12))
+    _add_item("Ключ спортзала",Vector3(-9,0.55,12),"key_gym",Color(1,0.82,0.12))
+    gym_key_item = world_items.back()
+    gym_key_item.visible = false
+    gym_key_item.set_meta("taken",true)
     _add_item("Лопасти вертолёта", Vector3(-12,5.6,28), "heli_blades", Color(0.7,0.72,0.75))
     _add_item("Ключ вертолёта", Vector3(-8,5.5,30), "heli_key", Color(1,0.82,0.12))
     _add_item("Колёса снегоуборщика", Vector3(8,0.5,28), "snow_wheels", Color(0.16,0.16,0.17))
@@ -846,6 +852,26 @@ func _physics_process(delta: float) -> void:
         if flat_target.length() > 0.35:
             enemy.look_at(Vector3(target_position.x,enemy.global_position.y,target_position.z))
             var move_direction := flat_target.normalized()
+            enemy_avoid_timer = maxf(0.0,enemy_avoid_timer-delta)
+            if enemy_avoid_timer <= 0.0 and not _enemy_direction_clear(move_direction,1.45):
+                var side_left := Vector3(-move_direction.z,0.0,move_direction.x)
+                var side_right := -side_left
+                var left_clear := _enemy_direction_clear(side_left,1.25)
+                var right_clear := _enemy_direction_clear(side_right,1.25)
+                if left_clear and right_clear:
+                    var left_goal := enemy.global_position + side_left*1.1
+                    var right_goal := enemy.global_position + side_right*1.1
+                    enemy_avoid_direction = side_left if left_goal.distance_to(target_position) < right_goal.distance_to(target_position) else side_right
+                elif left_clear:
+                    enemy_avoid_direction = side_left
+                elif right_clear:
+                    enemy_avoid_direction = side_right
+                else:
+                    enemy_avoid_direction = -move_direction
+                enemy_avoid_timer = 0.85
+            if enemy_avoid_timer > 0.0:
+                move_direction = (move_direction*0.35 + enemy_avoid_direction*0.9).normalized()
+            enemy.look_at(Vector3(enemy.global_position.x+move_direction.x,enemy.global_position.y,enemy.global_position.z+move_direction.z))
             enemy.velocity.x = move_direction.x * move_speed
             enemy.velocity.z = move_direction.z * move_speed
         else:
@@ -858,6 +884,15 @@ func _physics_process(delta: float) -> void:
         enemy.move_and_slide()
         if enemy_hunt_enabled and enemy.global_position.distance_to(player.global_position) < 1.35:
             _caught()
+
+func _enemy_direction_clear(direction: Vector3,distance: float) -> bool:
+    if direction.length_squared() < 0.001:
+        return false
+    var ray_start := enemy.global_position + Vector3(0,1.0,0)
+    var ray_end := ray_start + direction.normalized()*distance
+    var query := PhysicsRayQueryParameters3D.create(ray_start,ray_end)
+    query.exclude = [enemy.get_rid(),player.get_rid()]
+    return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func _jump() -> void:
     if player.is_on_floor():
@@ -995,8 +1030,11 @@ func _interact() -> void:
             return
         ball_cut = true
         interact_target.visible = false
-        interact_target.set_meta("taken", true)
-        _message("Мяч разрезан! Теперь забери ключ спортзала.")
+        interact_target.set_meta("taken",true)
+        if is_instance_valid(gym_key_item):
+            gym_key_item.visible = true
+            gym_key_item.set_meta("taken",false)
+        _message("Мяч разрезан! Внутри оказался ключ спортзала — забери его.")
         return
     if id == "key_bush":
         _pickup(interact_target,id)

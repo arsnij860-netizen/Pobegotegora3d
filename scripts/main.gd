@@ -120,12 +120,12 @@ func _build_school_expansion() -> void:
     for wall_x in [-3.8,3.8]:
         var cursor := -22.6
         for gap_center in [-15.0,12.0]:
-            var gap_start := gap_center-1.25
-            var segment_length := gap_start-cursor
+            var gap_start: float = float(gap_center)-1.25
+            var segment_length: float = gap_start-cursor
             if segment_length > 0.1:
                 _add_box("Стена класса — сплошной участок",Vector3(wall_x,6.2,cursor+segment_length*0.5),Vector3(0.25,4.0,segment_length),wall)
             cursor = gap_center+1.25
-        var tail_length := 22.6-cursor
+        var tail_length: float = 22.6-cursor
         if tail_length > 0.1:
             _add_box("Стена класса — южный участок",Vector3(wall_x,6.2,cursor+tail_length*0.5),Vector3(0.25,4.0,tail_length),wall)
     # Rear walls close the rooms while leaving the central corridor open.

@@ -1052,7 +1052,7 @@ func _ui_style(bg: Color, border_color: Color, radius: int) -> StyleBoxFlat:
     return style
 
 func _select_inventory_slot(index: int) -> void:
-    selected_slot = clampi(index, 0, 2)
+    selected_slot = clampi(index, 0, 4)
     _refresh_inventory_ui()
 
 func _refresh_inventory_ui() -> void:
@@ -1071,9 +1071,17 @@ func _refresh_inventory_ui() -> void:
         "snow_key": "Ключ машины",
         "crowbar": "Лом",
         "key_bush": "Ключ кустов",
-        "key_roof": "Ключ крыши"
+        "key_roof": "Ключ крыши",
+        "key_cabinet": "Ключ спортзала",
+        "battery": "Батарейка",
+        "screwdriver": "Отвёртка",
+        "phone": "Телефон",
+        "charger": "Зарядка",
+        "switch_a": "Выключатель 1",
+        "switch_b": "Выключатель 2",
+        "switch_c": "Выключатель 3"
     }
-    for i in range(3):
+    for i in range(5):
         var item_id := inventory_slots[i]
         var caption := str(i + 1) + "\nПУСТО"
         if item_id != "":
@@ -1503,8 +1511,8 @@ func _interact() -> void:
             mission_step = 1
             _message("Ключ подошёл. Дверь кабинета №21 открыта. Найди компьютерный кабинет №24.")
         "computer_terminal":
-            if not inventory.has("key_class"):
-                _message("Компьютерный кабинет закрыт. Нужен ключ №1.")
+            if mission_step < 1:
+                _message("Сначала найди ключ и открой кабинет №21.")
                 return
             _message("Загадка: «Я показываю время, но не умею говорить. Что я?» Ответ — ЧАСЫ. Код шкафчика: 2415.")
             computer_solved = true

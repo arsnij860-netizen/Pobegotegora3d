@@ -134,8 +134,10 @@ func _build_school_expansion() -> void:
     _add_box("Перегородка второго этажа слева", Vector3(-13,6.2,1.8), Vector3(15,4,0.25), wall)
     _add_box("Перегородка второго этажа справа", Vector3(13,6.2,1.8), Vector3(15,4,0.25), wall)
     # Leave a wide central opening for the stairs and the corridor connection.
-    _add_box("Кабинет 203 — левая стена", Vector3(-10,6.2,10), Vector3(0.25,4,16), wall)
-    _add_box("Кабинет 204 — правая стена", Vector3(10,6.2,10), Vector3(0.25,4,16), wall)
+    # Closed classroom partitions with real doorway openings.
+    for wall_x in [-10.0,10.0]:
+        _add_box("Кабинет — стена севернее двери",Vector3(wall_x,6.2,5.4),Vector3(0.25,4,6.8),wall)
+        _add_box("Кабинет — стена южнее двери",Vector3(wall_x,6.2,14.6),Vector3(0.25,4,6.8),wall)
     _add_box("Туалет — перегородка", Vector3(15.5,6.2,16), Vector3(10,4,0.25), wall)
     # Staircase shifted so the upper landing opens into the central corridor.
     var ramp := StaticBody3D.new()
@@ -162,7 +164,7 @@ func _build_school_expansion() -> void:
     _add_box("Площадка лестницы — низ, холл",Vector3(6.8,0.0,3.8),Vector3(2.2,0.3,4.2),Color(0.58,0.53,0.45))
     # Classroom 201: desks, chairs, blackboard and teacher's desk.
     _detail_box("Доска — класс 201", Vector3(-11.5,6.0,-8.55), Vector3(6.0,1.7,0.12), Color(0.08,0.18,0.17),0.1)
-    _detail_box("Стол учителя — 201", Vector3(-11.5,4.95,-10.0), Vector3(3.0,0.18,1.2), Color(0.43,0.28,0.16))
+    _solid_detail_box("Стол учителя — 201",Vector3(-11.5,4.95,-10.0),Vector3(3.0,0.18,1.2),Color(0.43,0.28,0.16))
     for row in range(3):
         for col in range(3):
             var x := -16.0 + float(col)*4.0
@@ -170,7 +172,7 @@ func _build_school_expansion() -> void:
             _build_school_desk("Парта — класс 201",x,z,4.35)
     # Spawn classroom 202 with rows of school desks and a teacher's board.
     _detail_box("Доска — класс 202", Vector3(11.5,6.0,-8.55), Vector3(6.0,1.7,0.12), Color(0.08,0.18,0.17),0.1)
-    _detail_box("Стол учителя — 202", Vector3(11.5,4.95,-10.0), Vector3(3.0,0.18,1.2), Color(0.43,0.28,0.16))
+    _solid_detail_box("Стол учителя — 202",Vector3(11.5,4.95,-10.0),Vector3(3.0,0.18,1.2),Color(0.43,0.28,0.16))
     for row in range(3):
         for col in range(3):
             var x := 8.0 + float(col)*4.0
@@ -241,7 +243,7 @@ func _build_first_floor_reference() -> void:
     # Reception and corridor doors with dark frames and handles.
     for i in range(3):
         var x := 3.0+float(i)*5.0
-        _detail_box("Дверь кабинета — первый этаж",Vector3(x,1.45,-7.0),Vector3(1.65,2.9,0.14),Color(0.25,0.16,0.13))
+        _solid_detail_box("Дверь кабинета — первый этаж",Vector3(x,1.45,-7.0),Vector3(1.65,2.9,0.14),Color(0.25,0.16,0.13))
         _detail_box("Дверная ручка — первый этаж",Vector3(x+0.58,1.42,-7.1),Vector3(0.08,0.2,0.06),steel,0.7)
     # Large windows, white frames and orange vertical blinds.
     for z in [-17.0,-9.0,-1.0,7.0,15.0]:
@@ -1235,15 +1237,15 @@ func _build_school_details() -> void:
         crown.position = Vector3(x,3.0,38)
         crown.material_override = _make_material(Color(0.12,0.28,0.16), 1.0)
         add_child(crown)
-    _detail_box("Скамейка сиденье", Vector3(0,0.62,37), Vector3(3.0,0.16,0.65), wood)
-    _detail_box("Скамейка спинка", Vector3(0,1.05,37.28), Vector3(3.0,0.75,0.14), wood)
+    _solid_detail_box("Скамейка сиденье",Vector3(0,0.62,37),Vector3(3.0,0.16,0.65),wood)
+    _solid_detail_box("Скамейка спинка",Vector3(0,1.05,37.28),Vector3(3.0,0.75,0.14),wood)
     # Vehicle bodywork and rotor assembly make the escape objectives readable.
-    _detail_box("Корпус вертолёта", Vector3(-10,6.0,29), Vector3(3.8,1.45,2.0), Color(0.22,0.34,0.25), 0.22)
-    _detail_box("Кабина вертолёта", Vector3(-10,6.62,28.82), Vector3(1.55,0.72,1.65), Color(0.18,0.42,0.54), 0.2)
-    _detail_box("Хвост вертолёта", Vector3(-7.3,6.15,29), Vector3(2.0,0.32,0.38), Color(0.22,0.34,0.25))
+    _solid_detail_box("Корпус вертолёта",Vector3(-10,6.0,29),Vector3(3.8,1.45,2.0),Color(0.22,0.34,0.25),0.22)
+    _solid_detail_box("Кабина вертолёта",Vector3(-10,6.62,28.82),Vector3(1.55,0.72,1.65),Color(0.18,0.42,0.54),0.2)
+    _solid_detail_box("Хвост вертолёта",Vector3(-7.3,6.15,29),Vector3(2.0,0.32,0.38),Color(0.22,0.34,0.25))
     _detail_box("Ротор", Vector3(-10,7.05,29), Vector3(6.2,0.08,0.24), Color(0.15,0.16,0.17), 0.4)
-    _detail_box("Корпус снегоуборщика", Vector3(10,0.85,29), Vector3(3.0,1.25,1.8), Color(0.72,0.34,0.08), 0.18)
-    _detail_box("Кабина снегоуборщика", Vector3(10,1.55,28.7), Vector3(1.35,0.72,1.3), Color(0.2,0.34,0.42), 0.2)
+    _solid_detail_box("Корпус снегоуборщика",Vector3(10,0.85,29),Vector3(3.0,1.25,1.8),Color(0.72,0.34,0.08),0.18)
+    _solid_detail_box("Кабина снегоуборщика",Vector3(10,1.55,28.7),Vector3(1.35,0.72,1.3),Color(0.2,0.34,0.42),0.2)
     # School signage and doors.
     _detail_box("Табличка КЛАСС", Vector3(6.72,2.8,-12), Vector3(0.08,0.55,2.3), Color(0.08,0.18,0.26))
     _detail_box("Дверь спортзала", Vector3(-8,1.5,8.22), Vector3(2.1,3.0,0.12), Color(0.38,0.24,0.14))
@@ -1397,9 +1399,12 @@ func _build_wall_finishes() -> void:
     for z in range(-21,22,2):
         _detail_box("Шов напольной плитки", Vector3(0,0.009,float(z)), Vector3(40.0,0.012,0.018), Color(0.43,0.43,0.39))
     # Accent colour on the gym wall and classroom partition.
-    _wall_finish_segment("Акцент спортзала", Vector3(-8,2.55,7.805), Vector3(17.5,2.8,0.025), Color(0.78,0.82,0.75))
-    _wall_finish_segment("Нижняя панель спортзала", Vector3(-8,0.78,7.79), Vector3(17.5,1.45,0.03), Color(0.22,0.38,0.43))
-    _wall_finish_segment("Акцент перегородки", Vector3(6.81,2.65,-13), Vector3(0.025,2.65,19.5), Color(0.86,0.82,0.72))
+    _wall_finish_segment("Акцент спортзала — слева от двери",Vector3(-13.025,2.55,7.805),Vector3(7.95,2.8,0.025),Color(0.78,0.82,0.75))
+    _wall_finish_segment("Акцент спортзала — справа от двери",Vector3(-2.975,2.55,7.805),Vector3(7.95,2.8,0.025),Color(0.78,0.82,0.75))
+    _wall_finish_segment("Нижняя панель спортзала — слева",Vector3(-13.025,0.78,7.79),Vector3(7.95,1.45,0.03),Color(0.22,0.38,0.43))
+    _wall_finish_segment("Нижняя панель спортзала — справа",Vector3(-2.975,0.78,7.79),Vector3(7.95,1.45,0.03),Color(0.22,0.38,0.43))
+    _wall_finish_segment("Акцент перегородки — север",Vector3(6.81,2.65,-20.5),Vector3(0.025,2.65,5.0),Color(0.86,0.82,0.72))
+    _wall_finish_segment("Акцент перегородки — юг",Vector3(6.81,2.65,-9.0),Vector3(0.025,2.65,12.0),Color(0.86,0.82,0.72))
     # Corridor colour band for visual separation.
     _wall_finish_segment("Полоса коридора", Vector3(20.735,2.25,0), Vector3(0.018,0.18,43.5), Color(0.78,0.63,0.38))
 

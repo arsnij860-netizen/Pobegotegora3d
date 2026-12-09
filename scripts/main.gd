@@ -902,6 +902,8 @@ func _add_item(n: String, p: Vector3, item_id: String, c: Color) -> void:
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
+    player.collision_layer = 1
+    player.collision_mask = 3
     player.position = Vector3(6.2,4.48,-20.5)
     var capsule := CollisionShape3D.new()
     player_capsule = capsule
@@ -952,11 +954,13 @@ func _build_player() -> void:
 func _build_enemy() -> void:
     enemy = CharacterBody3D.new()
     enemy.name = "Егор"
+    enemy.collision_layer = 1
+    enemy.collision_mask = 1
     enemy.position = Vector3(19.2,4.45,-20.5)
     var enemy_collision := CollisionShape3D.new()
     var enemy_shape := CapsuleShape3D.new()
-    enemy_shape.radius = 0.36
-    enemy_shape.height = 1.9
+    enemy_shape.radius = 0.30
+    enemy_shape.height = 1.82
     enemy_collision.shape = enemy_shape
     enemy_collision.position.y = 0.91
     enemy.add_child(enemy_collision)
@@ -1385,6 +1389,8 @@ func _set_joystick(pos: Vector2) -> void:
 func _input(event: InputEvent) -> void:
     var viewport_size := get_viewport().get_visible_rect().size
     if event is InputEventScreenTouch:
+        if event.pressed and game_started and event.position.x > viewport_size.x * 0.18 and event.position.y < viewport_size.y - 190:
+            _try_interact_from_screen(event.position)
         if event.pressed and event.position.x > viewport_size.x * 0.42 and event.position.y < viewport_size.y - 190:
             look_touch = event.index
         elif not event.pressed and event.index == look_touch:
@@ -1786,15 +1792,35 @@ func _start_offline() -> void:
         enemy_alerted = false
         _message("Егор закончил считать. Он начал обходить школу!")
 
+func _try_interact_from_screen(screen_position: Vector2) -> void:
+    if camera == null or player == null or game_over:
+        return
+    var ray_origin := camera.project_ray_origin(screen_position)
+    var ray_end := ray_origin + camera.project_ray_normal(screen_position) * 5.0
+    var query := PhysicsRayQueryParameters3D.create(ray_origin,ray_end)
+    query.collide_with_areas = true
+    query.collide_with_bodies = false
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        return
+    var hit_node = hit.get("collider")
+    if hit_node is Node3D and hit_node.has_meta("item_id"):
+        if player.global_position.distance_to(hit_node.global_position) <= 4.5:
+            interact_target = hit_node
+            _interact()
+
+
 func _update_target() -> void:
     interact_target = null
     current_hint = mission_names[clampi(mission_step,0,mission_names.size()-1)] + " | Джойстик — движение, свайп — обзор."
-    var best := 3.4
+    var best := 4.5
     for item in world_items:
         if not is_instance_valid(item) or item.get_meta("taken", false):
             continue
         var dist := player.global_position.distance_to(item.global_position)
-        if dist < best:
+        var to_item := (item.global_position - camera.global_position).normalized()
+        var facing := camera.global_transform.basis.z.dot(-to_item)
+        if dist < best and facing > 0.35:
             best = dist
             interact_target = item
             current_hint = "Действие: " + item.name
@@ -2230,12 +2256,19 @@ func _build_school_desk(n: String, x: float, z: float, floor_y: float) -> void:
     var top_color := Color(0.57,0.39,0.24)
     var frame_color := Color(0.24,0.28,0.29)
     var seat_color := Color(0.40,0.25,0.16)
-    _solid_detail_box(n+" — столешница",Vector3(x,floor_y+0.86,z),Vector3(1.75,0.14,0.95),top_color)
+    _desk_collision_box(n+" — столешница",Vector3(x,floor_y+0.86,z),Vector3(1.75,0.14,0.95),top_color)
     for dx in [-0.73,0.73]:
         for dz in [-0.34,0.34]:
-            _solid_detail_box(n+" — ножка",Vector3(x+dx,floor_y+0.43,z+dz),Vector3(0.09,0.86,0.09),frame_color,0.55)
-    _solid_detail_box(n+" — сиденье",Vector3(x,floor_y+0.48,z+1.05),Vector3(0.92,0.12,0.78),seat_color)
-    _solid_detail_box(n+" — спинка",Vector3(x,floor_y+0.91,z+1.43),Vector3(0.92,0.78,0.12),seat_color)
+            _desk_collision_box(n+" — ножка",Vector3(x+dx,floor_y+0.43,z+dz),Vector3(0.09,0.86,0.09),frame_color,0.55)
+    _desk_collision_box(n+" — сиденье",Vector3(x,floor_y+0.48,z+1.05),Vector3(0.92,0.12,0.78),seat_color)
+    _desk_collision_box(n+" — спинка",Vector3(x,floor_y+0.91,z+1.43),Vector3(0.92,0.78,0.12),seat_color)
+
+
+func _desk_collision_box(n: String,p: Vector3,size: Vector3,color: Color,metal: float = 0.0) -> StaticBody3D:
+    var body := _solid_detail_box(n,p,size,color,metal)
+    # Столы остаются твёрдыми для игрока, но Егор не цепляется за ножки и края.
+    body.collision_layer = 2
+    return body
 
 func _build_school_details() -> void:
     var wood := Color(0.42,0.25,0.14)

@@ -15,6 +15,11 @@ var enemy_navigation := AStar3D.new()
 var enemy_path: PackedVector3Array = []
 var enemy_path_index := 0
 var enemy_path_timer := 0.0
+var enemy_search_timer := 0.0
+var enemy_search_step := 0
+var enemy_stuck_timer := 0.0
+var enemy_previous_position := Vector3.ZERO
+var enemy_recovery_cooldown := 0.0
 var gym_key_item: Node3D
 var enemy_active := false
 var enemy_speed := 4.2
@@ -31,6 +36,7 @@ var yard_door_barrier: StaticBody3D
 var boards_barrier: StaticBody3D
 var class_door_barrier: StaticBody3D
 var gym_door_barrier: StaticBody3D
+var storeroom_door_barrier: StaticBody3D
 var menu_layer: CanvasLayer
 var sprint_button: Button
 var roof_unlocked := false
@@ -133,6 +139,18 @@ func _build_world() -> void:
         _wall_z_segments("Западное крыло — южная перегородка",cy,8.0,-20.6,-3.55,-8.0,2.1,wall_color)
         _wall_z_segments("Восточное крыло — северная перегородка",cy,-9.0,3.55,20.6,5.0,1.9,wall_color)
         _wall_z_segments("Восточное крыло — южная перегородка",cy,8.0,3.55,20.6,5.0,2.1,wall_color)
+    # Спортзал отделён от коридора настоящей стеной с дверным проёмом.
+    _wall_z_segments("Спортзал — северная стена",2.0,8.0,-20.6,-3.55,-8.0,2.1,wall_color)
+    # Подсобка примыкает к спортзалу с западной стороны. Дверь открывается в спортзал.
+    _wall_z_piece("Подсобка спортзала — задняя стена",2.0,18.3,-20.55,-12.0,wall_color)
+    _wall_z_piece("Подсобка спортзала — боковая стена",2.0,8.8,-20.55,-12.0,wall_color)
+    _wall_x_segments("Подсобка спортзала — дверная стена",-12.0,2.0,8.8,18.3,[13.4],1.9,wall_color)
+    _detail_box("Пол подсобки — резиновое покрытие",Vector3(-16.25,0.018,13.55),Vector3(8.35,0.025,9.15),Color(0.39,0.42,0.40))
+    _solid_detail_box("Подсобка — металлический стеллаж",Vector3(-18.7,1.25,10.8),Vector3(0.65,2.5,3.8),Color(0.30,0.36,0.38),0.35)
+    _solid_detail_box("Подсобка — шкаф инвентаря",Vector3(-14.3,1.1,16.9),Vector3(2.6,2.2,0.65),Color(0.38,0.28,0.19))
+    _solid_detail_box("Подсобка — коробки",Vector3(-17.2,0.42,16.2),Vector3(1.0,0.8,0.9),Color(0.55,0.39,0.24))
+    _solid_detail_box("Подсобка — баскетбольные мячи",Vector3(-15.0,0.48,10.4),Vector3(0.9,0.9,0.9),Color(0.77,0.31,0.08))
+    storeroom_door_barrier = _add_box("Дверь подсобки спортзала",Vector3(-12.0,1.5,13.4),Vector3(0.18,3.0,1.9),Color(0.34,0.23,0.15))
     # Спортзал — отдельное помещение с широким дверным проёмом.
     gym_door_barrier = _add_box("Запертая дверь спортзала",Vector3(-8.0,1.5,8.12),Vector3(2.1,3.0,0.16),Color(0.30,0.22,0.16))
     class_door_barrier = _add_box("Запертая дверь стартового класса",Vector3(3.8,6.2,-15.0),Vector3(0.18,3.5,2.5),Color(0.30,0.20,0.13))
@@ -206,7 +224,7 @@ func _build_world() -> void:
     _add_item("Доски на проходе",Vector3(0,1.3,18.4),"boards",Color(0.48,0.29,0.16))
     _add_item("Ключ в кустах",Vector3(13.2,0.45,32.2),"key_bush",Color(1,0.82,0.12))
     _add_item("Ключ на крыше",Vector3(-9,5.5,31.5),"key_roof",Color(1,0.82,0.12))
-    _add_item("Ключ комнаты",Vector3(-3,0.5,17),"exit_key",Color(1,0.82,0.12))
+    _add_item("Ключ комнаты",Vector3(-16.2,0.55,14.8),"exit_key",Color(1,0.82,0.12))
     _build_car_model(Vector3(-5.0,0.0,37.0))
     _build_roof_access()
     _build_bushes()
@@ -337,7 +355,7 @@ func _configure_campaign_items() -> void:
     _add_item("Телефон у остановки",Vector3(57.0,0.55,65.0),"phone",Color(0.12,0.16,0.2))
     _add_item("Зарядное устройство",Vector3(42.0,1.02,85.0),"charger",Color(0.78,0.78,0.72))
     _add_item("Компьютерный терминал",Vector3(15.0,5.35,10.0),"computer_terminal",Color(0.15,0.42,0.72))
-    _add_item("Дверь подсобки",Vector3(0.0,0.55,17.0),"storeroom_door",Color(0.42,0.25,0.13))
+    _add_item("Дверь подсобки за спортзалом",Vector3(-11.45,0.75,13.4),"storeroom_door",Color(0.42,0.25,0.13))
     _add_item("Выключатель 1",Vector3(42.0,1.4,80.0),"switch_a",Color(0.92,0.7,0.12))
     _add_item("Выключатель 2",Vector3(43.0,1.4,80.0),"switch_b",Color(0.92,0.7,0.12))
     _add_item("Выключатель 3",Vector3(44.0,1.4,80.0),"switch_c",Color(0.92,0.7,0.12))
@@ -995,7 +1013,7 @@ func _build_enemy_navigation() -> void:
         19: Vector3(-4.6,0.48,-1), 20: Vector3(-15,0.48,-0.5),
         21: Vector3(4.6,0.48,-5), 22: Vector3(15,0.48,-5),
         23: Vector3(-4.6,0.48,14), 24: Vector3(-10,0.48,14),
-        25: Vector3(4.6,0.48,14), 26: Vector3(15,0.48,14)
+        25: Vector3(4.6,0.48,14), 26: Vector3(15,0.48,14),\n        27: Vector3(-8.5,0.48,12.5), 28: Vector3(-11.0,0.48,13.4),\n        29: Vector3(-15.0,0.48,13.4), 30: Vector3(-18.0,0.48,10.5),\n        31: Vector3(-18.0,0.48,16.5)
     }
     for id in points.keys():
         enemy_navigation.add_point(int(id),points[id])
@@ -1004,7 +1022,7 @@ func _build_enemy_navigation() -> void:
         [3,7],[7,8],[8,9],[9,10],[10,11],[11,12],[10,13],[13,14],
         [12,15],[15,16],[13,17],[17,18],
         [2,19],[19,20],[1,21],[21,22],
-        [4,23],[23,24],[4,25],[25,26]
+        [4,23],[23,24],[4,25],[25,26],\n        [23,24],[24,27],[27,28],[28,29],[29,30],[29,31]
     ]
     for edge in edges:
         enemy_navigation.connect_points(int(edge[0]),int(edge[1]),true)
@@ -1023,12 +1041,22 @@ func _build_enemy_navigation() -> void:
 func _nearest_enemy_nav_point(position: Vector3) -> int:
     var best_id := -1
     var best_distance := INF
+    var fallback_id := -1
+    var fallback_distance := INF
     for id in enemy_navigation.get_point_ids():
-        var distance := enemy_navigation.get_point_position(id).distance_squared_to(position)
-        if distance < best_distance:
+        var point := enemy_navigation.get_point_position(id)
+        var distance := point.distance_squared_to(position)
+        if distance < fallback_distance:
+            fallback_distance = distance
+            fallback_id = int(id)
+        var ray_from := position + Vector3(0,0.95,0)
+        var ray_to := point + Vector3(0,0.95,0)
+        var query := PhysicsRayQueryParameters3D.create(ray_from,ray_to)
+        query.exclude = [enemy.get_rid(),player.get_rid()]
+        if get_world_3d().direct_space_state.intersect_ray(query).is_empty() and distance < best_distance:
             best_distance = distance
-            best_id = id
-    return best_id
+            best_id = int(id)
+    return best_id if best_id >= 0 else fallback_id
 
 
 func _refresh_enemy_path(target_position: Vector3) -> void:
@@ -1039,10 +1067,20 @@ func _refresh_enemy_path(target_position: Vector3) -> void:
     if start_id < 0 or end_id < 0:
         return
     var ids := enemy_navigation.get_id_path(start_id,end_id)
+    if ids.is_empty():
+        return
     for id in ids:
         enemy_path.append(enemy_navigation.get_point_position(id))
     if not enemy_path.is_empty() and enemy.global_position.distance_to(enemy_path[0]) < 0.9:
         enemy_path_index = 1
+    # Последний короткий участок к цели разрешён только при прямой видимости.
+    var last_point := enemy_path[enemy_path.size()-1]
+    var ray_from := last_point + Vector3(0,0.95,0)
+    var ray_to := target_position + Vector3(0,0.95,0)
+    var query := PhysicsRayQueryParameters3D.create(ray_from,ray_to)
+    query.exclude = [enemy.get_rid(),player.get_rid()]
+    if get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+        enemy_path.append(target_position)
 
 
 func _build_ui() -> void:
@@ -1393,42 +1431,72 @@ func _physics_process(delta: float) -> void:
     elif Input.is_key_pressed(KEY_SPACE):
         player.velocity.y = 6.0
     player.move_and_slide()
+
     if enemy_active and is_instance_valid(enemy):
         var can_see := enemy_hunt_enabled and _enemy_can_see_player()
         if can_see:
             enemy_last_seen = player.global_position
             enemy_alerted = true
+            enemy_search_timer = 14.0
+            enemy_search_step = 0
+
         var target_position: Vector3
         var move_speed := 2.45
         if enemy_alerted and enemy_hunt_enabled:
-            target_position = enemy_last_seen
             move_speed = enemy_speed
+            if can_see:
+                target_position = player.global_position
+            else:
+                # После потери игрока Егор проверяет несколько точек вокруг места,
+                # где видел его в последний раз, затем возвращается к патрулю.
+                enemy_search_timer = maxf(0.0,enemy_search_timer-delta)
+                var search_offsets := [
+                    Vector3(2.4,0.0,0.0),Vector3(0.0,0.0,2.4),
+                    Vector3(-2.4,0.0,0.0),Vector3(0.0,0.0,-2.4),
+                    Vector3(1.6,0.0,1.6),Vector3(-1.6,0.0,-1.6)
+                ]
+                target_position = enemy_last_seen + search_offsets[enemy_search_step % search_offsets.size()]
+                if enemy.global_position.distance_to(target_position) < 0.95:
+                    enemy_search_step += 1
+                if enemy_search_timer <= 0.0:
+                    enemy_alerted = false
+                    enemy_path.clear()
+                    enemy_path_timer = 0.0
         else:
+            if enemy_patrol_points.is_empty():
+                return
             target_position = enemy_patrol_points[enemy_patrol_index]
-            if enemy.global_position.distance_to(target_position) < 0.85:
+            move_speed = 2.45
+            if enemy.global_position.distance_to(target_position) < 0.95:
                 enemy_patrol_index = (enemy_patrol_index+1) % enemy_patrol_points.size()
                 target_position = enemy_patrol_points[enemy_patrol_index]
+
         enemy_path_timer -= delta
         if enemy_path_timer <= 0.0 or enemy_path.is_empty():
             _refresh_enemy_path(target_position)
-            enemy_path_timer = 0.55
-        while enemy_path_index < enemy_path.size() and enemy.global_position.distance_to(enemy_path[enemy_path_index]) < 0.85:
+            enemy_path_timer = 0.45
+
+        while enemy_path_index < enemy_path.size() and enemy.global_position.distance_to(enemy_path[enemy_path_index]) < 0.8:
             enemy_path_index += 1
-        var next_position := target_position
+
+        # Не идёт напрямик сквозь стену к цели: двигается только по рассчитанным узлам.
+        var next_position := enemy.global_position
         if enemy_path_index < enemy_path.size():
             next_position = enemy_path[enemy_path_index]
         var flat_target := Vector3(next_position.x-enemy.global_position.x,0.0,next_position.z-enemy.global_position.z)
-        if flat_target.length() > 0.25:
+        if flat_target.length() > 0.22:
             var move_direction := flat_target.normalized()
-            # Короткий боковой манёвр при столкновении; маршрут A* затем пересчитывается.
-            if not _enemy_direction_clear(move_direction,0.8):
+            if not _enemy_direction_clear(move_direction,0.72):
                 var left := Vector3(-move_direction.z,0.0,move_direction.x)
                 var right := -left
-                if _enemy_direction_clear(left,0.9):
-                    move_direction = (move_direction*0.35+left*0.65).normalized()
-                elif _enemy_direction_clear(right,0.9):
-                    move_direction = (move_direction*0.35+right*0.65).normalized()
-                enemy_path_timer = 0.0
+                if _enemy_direction_clear(left,0.95):
+                    move_direction = (move_direction*0.25+left*0.75).normalized()
+                elif _enemy_direction_clear(right,0.95):
+                    move_direction = (move_direction*0.25+right*0.75).normalized()
+                else:
+                    enemy.velocity.x = 0.0
+                    enemy.velocity.z = 0.0
+                    enemy_path_timer = 0.0
             enemy.look_at(Vector3(enemy.global_position.x+move_direction.x,enemy.global_position.y,enemy.global_position.z+move_direction.z))
             enemy.velocity.x = move_direction.x*move_speed
             enemy.velocity.z = move_direction.z*move_speed
@@ -1438,13 +1506,48 @@ func _physics_process(delta: float) -> void:
         else:
             enemy.velocity.x = move_toward(enemy.velocity.x,0.0,12.0*delta)
             enemy.velocity.z = move_toward(enemy.velocity.z,0.0,12.0*delta)
+
         if not enemy.is_on_floor():
             enemy.velocity.y -= 20.0*delta
         elif enemy.velocity.y < 0.0:
             enemy.velocity.y = 0.0
         enemy.move_and_slide()
+
+        # Детектор застревания: если скорость задана, но Егор почти не сместился,
+        # он сбрасывает маршрут, делает безопасный шаг назад и ищет путь заново.
+        enemy_recovery_cooldown = maxf(0.0,enemy_recovery_cooldown-delta)
+        var moved_distance := enemy.global_position.distance_to(enemy_previous_position)
+        if moved_distance < 0.055 and Vector2(enemy.velocity.x,enemy.velocity.z).length() > 0.8:
+            enemy_stuck_timer += delta
+        else:
+            enemy_stuck_timer = maxf(0.0,enemy_stuck_timer-delta*2.0)
+        enemy_previous_position = enemy.global_position
+        if enemy_stuck_timer > 0.9 and enemy_recovery_cooldown <= 0.0:
+            enemy_stuck_timer = 0.0
+            enemy_recovery_cooldown = 1.0
+            enemy_path.clear()
+            enemy_path_index = 0
+            enemy_path_timer = 0.0
+            var escape_dirs := [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]
+            var escaped := false
+            for escape_dir in escape_dirs:
+                if _enemy_direction_clear(escape_dir,1.35):
+                    enemy.velocity.x = escape_dir.x*2.2
+                    enemy.velocity.z = escape_dir.z*2.2
+                    enemy.move_and_slide()
+                    escaped = true
+                    break
+            if not escaped:
+                var safe_id := _nearest_enemy_nav_point(enemy.global_position)
+                if safe_id >= 0:
+                    var safe_position := enemy_navigation.get_point_position(safe_id)
+                    if enemy.global_position.distance_to(safe_position) > 1.8:
+                        enemy.global_position = safe_position + Vector3(0,0.15,0)
+            _refresh_enemy_path(target_position)
+
         if enemy_hunt_enabled and enemy.global_position.distance_to(player.global_position) < 1.35:
             _caught()
+
 
 func _enemy_direction_clear(direction: Vector3,distance: float) -> bool:
     if direction.length_squared() < 0.001:

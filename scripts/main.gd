@@ -343,7 +343,7 @@ func _configure_campaign_items() -> void:
             item.set_meta("taken",true)
             gym_key_item = item
         elif item_id == "exit_key":
-            item.position = Vector3(-3.0,0.55,17.0)
+            item.position = Vector3(-16.2,0.55,14.8)
             item.visible = false
             item.set_meta("taken",true)
     _add_item("Ключ от спортзала из шкафчика",Vector3(17.0,5.08,10.0),"key_cabinet",Color(0.95,0.72,0.12))
@@ -958,7 +958,7 @@ func _build_enemy() -> void:
     enemy_shape.radius = 0.36
     enemy_shape.height = 1.9
     enemy_collision.shape = enemy_shape
-    enemy_collision.position.y = 0.95
+    enemy_collision.position.y = 0.91
     enemy.add_child(enemy_collision)
     var shirt := _make_material(Color(0.18,0.24,0.32), 0.92)
     var trousers := _make_material(Color(0.12,0.14,0.17), 0.95)
@@ -1030,7 +1030,9 @@ func _build_enemy_navigation() -> void:
         points[16],points[12],points[11],points[10],points[13],
         points[18],points[17],points[13],points[10],points[9],
         points[8],points[7],points[3],points[23],points[24],
-        points[23],points[3],points[2],points[19],points[20],
+        points[27],points[28],points[29],points[30],points[31],
+        points[29],points[28],points[27],points[24],points[23],
+        points[3],points[2],points[19],points[20],
         points[19],points[2],points[1],points[21],points[22]
     ]
     enemy_patrol_index = 0

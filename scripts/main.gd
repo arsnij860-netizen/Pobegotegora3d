@@ -1020,7 +1020,8 @@ func _build_enemy_navigation() -> void:
         25: Vector3(4.6,0.48,14), 26: Vector3(15,0.48,14),
         27: Vector3(-8.5,0.48,12.5), 28: Vector3(-11.0,0.48,13.4),
         29: Vector3(-15.0,0.48,13.4), 30: Vector3(-18.0,0.48,10.5),
-        31: Vector3(-18.0,0.48,16.5)
+        31: Vector3(-18.0,0.48,16.5),
+        32: Vector3(19.2,4.48,-20.5)
     }
     for id in points.keys():
         enemy_navigation.add_point(int(id),points[id])
@@ -1030,7 +1031,8 @@ func _build_enemy_navigation() -> void:
         [12,15],[15,16],[13,17],[17,18],
         [2,19],[19,20],[1,21],[21,22],
         [4,23],[23,24],[4,25],[25,26],
-        [23,24],[24,27],[27,28],[28,29],[29,30],[29,31]
+        [23,24],[24,27],[27,28],[28,29],[29,30],[29,31],
+        [16,32],[15,32]
     ]
     for edge in edges:
         enemy_navigation.connect_points(int(edge[0]),int(edge[1]),true)
@@ -1062,6 +1064,7 @@ func _nearest_enemy_nav_point(position: Vector3) -> int:
         var ray_from := position + Vector3(0,0.95,0)
         var ray_to := point + Vector3(0,0.95,0)
         var query := PhysicsRayQueryParameters3D.create(ray_from,ray_to)
+        query.collision_mask = 1
         query.exclude = [enemy.get_rid(),player.get_rid()]
         if get_world_3d().direct_space_state.intersect_ray(query).is_empty() and distance < best_distance:
             best_distance = distance
@@ -1088,6 +1091,7 @@ func _refresh_enemy_path(target_position: Vector3) -> void:
     var ray_from := last_point + Vector3(0,0.95,0)
     var ray_to := target_position + Vector3(0,0.95,0)
     var query := PhysicsRayQueryParameters3D.create(ray_from,ray_to)
+    query.collision_mask = 1
     query.exclude = [enemy.get_rid(),player.get_rid()]
     if get_world_3d().direct_space_state.intersect_ray(query).is_empty():
         enemy_path.append(target_position)
@@ -1455,7 +1459,7 @@ func _physics_process(delta: float) -> void:
         var target_position: Vector3
         var move_speed := 2.45
         if enemy_alerted and enemy_hunt_enabled:
-            move_speed = enemy_speed
+            move_speed = maxf(enemy_speed,5.6)
             if can_see:
                 target_position = player.global_position
             else:
@@ -1495,6 +1499,8 @@ func _physics_process(delta: float) -> void:
         var next_position := enemy.global_position
         if enemy_path_index < enemy_path.size():
             next_position = enemy_path[enemy_path_index]
+        elif can_see:
+            next_position = player.global_position
         var flat_target := Vector3(next_position.x-enemy.global_position.x,0.0,next_position.z-enemy.global_position.z)
         if flat_target.length() > 0.22:
             var move_direction := flat_target.normalized()
@@ -1567,6 +1573,7 @@ func _enemy_direction_clear(direction: Vector3,distance: float) -> bool:
     var ray_start := enemy.global_position + Vector3(0,1.0,0)
     var ray_end := ray_start + direction.normalized()*distance
     var query := PhysicsRayQueryParameters3D.create(ray_start,ray_end)
+    query.collision_mask = 1
     query.exclude = [enemy.get_rid(),player.get_rid()]
     return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
@@ -1588,10 +1595,11 @@ func _enemy_can_see_player() -> bool:
         return false
     var from := enemy.global_position + Vector3(0,1.8,0)
     var to := player.global_position + Vector3(0,1.35,0)
-    var vision_range := 10.0 if crouching else 24.0
+    var vision_range := 13.0 if crouching else 32.0
     if from.distance_to(to) > vision_range:
         return false
     var query := PhysicsRayQueryParameters3D.create(from, to)
+    query.collision_mask = 1
     query.exclude = [player.get_rid(),enemy.get_rid()]
     return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 

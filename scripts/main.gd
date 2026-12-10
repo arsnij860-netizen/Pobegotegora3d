@@ -15,6 +15,8 @@ var enemy_navigation := AStar3D.new()
 var enemy_path: PackedVector3Array = []
 var enemy_path_index := 0
 var enemy_path_timer := 0.0
+var enemy_path_goal := Vector3.ZERO
+var enemy_path_goal_valid := false
 var enemy_search_timer := 0.0
 var enemy_search_step := 0
 var enemy_stuck_timer := 0.0
@@ -1078,6 +1080,7 @@ func _build_enemy_navigation() -> void:
     enemy_patrol_index = 0
     enemy_path.clear()
     enemy_path_timer = 0.0
+    enemy_path_goal_valid = false
 
 
 func _nearest_enemy_nav_point(position: Vector3) -> int:
@@ -1103,14 +1106,18 @@ func _nearest_enemy_nav_point(position: Vector3) -> int:
 
 
 func _refresh_enemy_path(target_position: Vector3) -> void:
+    enemy_path_goal = target_position
+    enemy_path_goal_valid = true
     var start_id := _nearest_enemy_nav_point(enemy.global_position)
     var end_id := _nearest_enemy_nav_point(target_position)
     enemy_path.clear()
     enemy_path_index = 0
     if start_id < 0 or end_id < 0:
+        enemy_path_goal_valid = false
         return
     var ids := enemy_navigation.get_id_path(start_id,end_id)
     if ids.is_empty():
+        enemy_path_goal_valid = false
         return
     for id in ids:
         enemy_path.append(enemy_navigation.get_point_position(id))
@@ -1492,6 +1499,7 @@ func _physics_process(delta: float) -> void:
             move_speed = maxf(enemy_speed,5.6)
             if can_see:
                 target_position = player.global_position
+                enemy_last_seen = target_position
             else:
                 # После потери игрока Егор проверяет несколько точек вокруг места,
                 # где видел его в последний раз, затем возвращается к патрулю.
@@ -1513,14 +1521,19 @@ func _physics_process(delta: float) -> void:
                 return
             target_position = enemy_patrol_points[enemy_patrol_index]
             move_speed = 2.45
-            if enemy.global_position.distance_to(target_position) < 0.95:
+            if enemy.global_position.distance_to(target_position) < 1.35:
                 enemy_patrol_index = (enemy_patrol_index+1) % enemy_patrol_points.size()
                 target_position = enemy_patrol_points[enemy_patrol_index]
+                enemy_path.clear()
+                enemy_path_index = 0
+                enemy_path_timer = 0.0
+                enemy_path_goal_valid = false
 
         enemy_path_timer -= delta
-        if enemy_path_timer <= 0.0 or enemy_path.is_empty():
+        var goal_changed := not enemy_path_goal_valid or enemy_path_goal.distance_to(target_position) > (1.35 if enemy_alerted else 0.45)
+        if enemy_path_timer <= 0.0 and (goal_changed or enemy_path.is_empty()):
             _refresh_enemy_path(target_position)
-            enemy_path_timer = 0.45
+            enemy_path_timer = 0.85 if enemy_alerted else 1.15
 
         while enemy_path_index < enemy_path.size() and enemy.global_position.distance_to(enemy_path[enemy_path_index]) < 0.8:
             enemy_path_index += 1
@@ -1576,6 +1589,7 @@ func _physics_process(delta: float) -> void:
             enemy_path.clear()
             enemy_path_index = 0
             enemy_path_timer = 0.0
+            enemy_path_goal_valid = false
             var escape_dirs := [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]
             var escaped := false
             for escape_dir in escape_dirs:

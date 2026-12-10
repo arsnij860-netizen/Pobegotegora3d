@@ -81,19 +81,12 @@ var secrets_found := 0
 var found_secret_ids: Array[String] = []
 var game_start_ticks := 0
 var mission_names := [
-    "Найди ключ от кабинета №21",
-    "Открой компьютерный кабинет и узнай код 2415",
-    "Введи код 2415 и забери ключ от спортзала",
-    "Найди инструмент и открой баскетбольный мяч",
-    "Найди батарейку в столовой",
-    "Найди отвёртку в кабинете труда",
-    "Открой подсобку: нужны батарейка и ключ",
-    "Найди ключ запасного выхода",
-    "Выбериcь из школы",
-    "Найди телефон у остановки",
-    "Найди зарядку в гараже",
-    "Включи электричество выключателями",
-    "Позвони знакомому и доберись до остановки"
+    "Найди ключ на столе в стартовом классе",
+    "Открой дверь класса и возьми ножницы со стола учителя",
+    "Спустись в спортзал и разрежь баскетбольный мяч",
+    "Забери ключ из мяча и открой подсобку спортзала",
+    "Возьми лом и убери доски у запасного выхода",
+    "Во дворе собери вертолёт или снегоуборщик"
 ]
 
 func _ready() -> void:
@@ -152,7 +145,7 @@ func _build_world() -> void:
     _solid_detail_box("Подсобка — баскетбольные мячи",Vector3(-15.0,0.48,10.4),Vector3(0.9,0.9,0.9),Color(0.77,0.31,0.08))
     storeroom_door_barrier = _add_box("Дверь подсобки спортзала",Vector3(-12.0,1.5,13.4),Vector3(0.18,3.0,1.9),Color(0.34,0.23,0.15))
     # Спортзал — отдельное помещение с широким дверным проёмом.
-    gym_door_barrier = _add_box("Запертая дверь спортзала",Vector3(-8.0,1.5,8.12),Vector3(2.1,3.0,0.16),Color(0.30,0.22,0.16))
+    gym_door_barrier = null # Спортзал открыт: игрок может сразу войти после выхода из класса.
     class_door_barrier = _add_box("Запертая дверь стартового класса",Vector3(3.8,6.2,-15.0),Vector3(0.18,3.5,2.5),Color(0.30,0.20,0.13))
     _detail_box("Окошко двери класса",Vector3(3.68,6.75,-15.0),Vector3(0.035,0.9,1.05),Color(0.22,0.39,0.49),0.08)
     _detail_box("Ручка двери класса",Vector3(3.58,6.15,-16.0),Vector3(0.07,0.16,0.12),Color(0.78,0.66,0.38),0.4)
@@ -324,49 +317,68 @@ func _configure_campaign_items() -> void:
     for child in get_children():
         if child.name in ["Вертолёт-площадка","Снегоуборщик-площадка","Корпус вертолёта","Кабина вертолёта","Хвост вертолёта","Ротор","Корпус снегоуборщика","Кабина снегоуборщика"]:
             child.queue_free()
+    # Оставляем только предметы, которые действительно нужны для побега.
     for item in world_items:
         if not is_instance_valid(item):
             continue
         var item_id := str(item.get_meta("item_id",""))
-        if item_id in ["key_vase","heli_blades","heli_key","snow_wheels","snow_engine","snow_key","crowbar","boards","key_bush","key_roof"]:
+        if item_id in ["key_vase","key_cabinet","locker_control","battery","screwdriver","phone","charger","switch_a","switch_b","switch_c","bus_stop","dead_end","key_bush","key_roof","exit_key","computer_terminal"]:
             item.visible = false
             item.set_meta("taken",true)
         elif item_id == "key_class":
-            item.position = Vector3(10.0,4.92,-18.0)
+            item.position = Vector3(8.5,4.95,-19.0)
+            item.visible = true
+            item.set_meta("taken",false)
         elif item_id == "scissors":
-            item.position = Vector3(15.0,5.08,16.0)
+            item.position = Vector3(10.0,5.05,-18.5)
+            item.visible = true
+            item.set_meta("taken",false)
         elif item_id == "basketball":
             item.position = Vector3(-9.0,0.55,12.0)
+            item.visible = true
+            item.set_meta("taken",false)
         elif item_id == "key_gym":
             item.position = Vector3(-9.0,0.55,12.0)
             item.visible = false
             item.set_meta("taken",true)
             gym_key_item = item
-        elif item_id == "exit_key":
-            item.position = Vector3(-16.2,0.55,14.8)
+        elif item_id == "crowbar":
+            item.position = Vector3(-17.0,0.72,14.7)
             item.visible = false
             item.set_meta("taken",true)
-    _add_item("Ключ от спортзала из шкафчика",Vector3(17.0,5.08,10.0),"key_cabinet",Color(0.95,0.72,0.12))
-    world_items.back().visible = false
-    world_items.back().set_meta("taken",true)
-    _add_item("Кодовый шкафчик",Vector3(17.0,4.65,10.0),"locker_control",Color(0.22,0.35,0.42))
-    _add_item("Батарейка из столовой",Vector3(16.0,1.02,-5.2),"battery",Color(0.24,0.82,0.35))
-    _add_item("Отвёртка из кабинета труда",Vector3(-15.0,1.02,-0.5),"screwdriver",Color(0.65,0.68,0.72))
-    _add_item("Телефон у остановки",Vector3(57.0,0.55,65.0),"phone",Color(0.12,0.16,0.2))
-    _add_item("Зарядное устройство",Vector3(42.0,1.02,85.0),"charger",Color(0.78,0.78,0.72))
-    _add_item("Компьютерный терминал",Vector3(15.0,5.35,10.0),"computer_terminal",Color(0.15,0.42,0.72))
-    _add_item("Дверь подсобки за спортзалом",Vector3(-11.45,0.75,13.4),"storeroom_door",Color(0.42,0.25,0.13))
-    _add_item("Выключатель 1",Vector3(42.0,1.4,80.0),"switch_a",Color(0.92,0.7,0.12))
-    _add_item("Выключатель 2",Vector3(43.0,1.4,80.0),"switch_b",Color(0.92,0.7,0.12))
-    _add_item("Выключатель 3",Vector3(44.0,1.4,80.0),"switch_c",Color(0.92,0.7,0.12))
-    _add_item("Автобусная остановка",Vector3(61.0,0.6,66.0),"bus_stop",Color(0.25,0.55,0.72))
-    _add_item("Тупик между гаражами",Vector3(-61.0,0.5,90.0),"dead_end",Color(0.55,0.18,0.15))
-    _add_item("Шкафчик для укрытия",Vector3(-17.0,4.55,-2.0),"hiding_spot",Color(0.18,0.32,0.38))
+        elif item_id == "boards":
+            item.position = Vector3(0.0,1.25,18.4)
+            item.visible = true
+            item.set_meta("taken",false)
+        elif item_id == "heli_blades":
+            item.position = Vector3(-12.0,5.6,28.0)
+            item.visible = true
+            item.set_meta("taken",false)
+        elif item_id == "heli_key":
+            item.position = Vector3(-8.0,5.5,30.0)
+            item.visible = true
+            item.set_meta("taken",false)
+        elif item_id == "snow_wheels":
+            item.position = Vector3(8.0,0.5,28.0)
+            item.visible = true
+            item.set_meta("taken",false)
+        elif item_id == "snow_engine":
+            item.position = Vector3(12.0,0.6,28.0)
+            item.visible = true
+            item.set_meta("taken",false)
+        elif item_id == "snow_key":
+            item.position = Vector3(10.0,0.5,32.0)
+            item.visible = true
+            item.set_meta("taken",false)
+    _add_item("Дверь подсобки спортзала",Vector3(-11.45,0.75,13.4),"storeroom_door",Color(0.42,0.25,0.13))
+    _add_item("Запустить вертолёт",Vector3(-10.0,5.5,33.0),"heli_exit",Color(0.2,0.65,0.8))
+    _add_item("Запустить снегоуборщик",Vector3(10.0,0.6,34.0),"snow_exit",Color(0.25,0.55,0.32))
+    # Физические доски действительно перекрывают запасной выход.
+    boards_barrier = _add_box("Перекрывающие выход доски",Vector3(0.0,1.3,19.5),Vector3(4.0,2.6,0.22),Color(0.42,0.25,0.13))
     var secret_positions := [Vector3(7.5,4.55,-19.0),Vector3(-17.0,4.65,-4.0),Vector3(15.0,4.65,14.0),Vector3(-15.0,0.55,15.0),Vector3(17.0,0.55,-5.0),Vector3(42.0,0.55,86.0),Vector3(62.0,0.55,70.0),Vector3(-15.0,4.55,11.0),Vector3(12.0,0.55,-4.0),Vector3(16.0,4.55,-18.0),Vector3(44.0,0.55,86.0),Vector3(59.0,0.55,70.0)]
     secret_positions.shuffle()
     for i in range(7):
         _add_item("Секрет %d" % (i+1),secret_positions[i],"secret_%d" % (i+1),Color(0.92,0.62,0.2))
-
 
 func _build_campaign_map() -> void:
     var wood := Color(0.42,0.27,0.17)
@@ -1844,10 +1856,6 @@ func _interact() -> void:
     if game_over or not game_started:
         return
     if interact_target == null:
-        if player.global_position.distance_to(Vector3(61,0,66)) < 4.5 and phone_called:
-            _finish("bus")
-        elif player.global_position.distance_to(Vector3(61,0,66)) < 4.5:
-            _message("Сначала позвони знакомому с заряженного телефона!")
         return
     var id: String = str(interact_target.get_meta("item_id",""))
     if id.begins_with("secret_"):
@@ -1865,37 +1873,14 @@ func _interact() -> void:
             if is_instance_valid(class_door_barrier):
                 class_door_barrier.queue_free()
             mission_step = 1
-            _message("Ключ подошёл. Дверь кабинета №21 открыта. Найди компьютерный кабинет №24.")
-        "computer_terminal":
-            if mission_step < 1:
-                _message("Сначала найди ключ и открой кабинет №21.")
-                return
-            _message("Загадка: «Я показываю время, но не умею говорить. Что я?» Ответ — ЧАСЫ. Код шкафчика: 2415.")
-            computer_solved = true
-            mission_step = 2
-            _set_campaign_item_visible("key_cabinet",true)
-        "locker_control":
-            if not computer_solved:
-                _message("Сначала включи компьютер и прочитай загадку.")
-                return
-            _open_code_dialog()
-        "key_cabinet":
-            if not locker_unlocked:
-                _message("Шкафчик ещё закрыт. Введи код 2415.")
-                return
-            _pickup(interact_target,id)
-            if is_instance_valid(gym_door_barrier):
-                gym_door_barrier.queue_free()
-            _consume_inventory_item("key_cabinet")
-            mission_step = 3
-            _message("Код подошёл! Ключ от спортзала найден, дверь открыта.")
+            _message("Дверь класса открыта. Теперь возьми ножницы со стола учителя.")
         "scissors":
             _pickup(interact_target,id)
-            mission_step = 3
-            _message("Инструмент найден. Иди в спортзал и осмотри баскетбольный мяч.")
+            mission_step = 2
+            _message("Ножницы у тебя. Спускайся на первый этаж и иди в спортзал — там лежит баскетбольный мяч.")
         "basketball":
             if not inventory.has("scissors"):
-                _message("Нужен инструмент из шкафчика №2415.")
+                _message("Сначала возьми ножницы со стола учителя.")
                 return
             ball_cut = true
             _consume_inventory_item("scissors")
@@ -1904,113 +1889,63 @@ func _interact() -> void:
             if is_instance_valid(gym_key_item):
                 gym_key_item.visible = true
                 gym_key_item.set_meta("taken",false)
-            mission_step = 4
-            _message("Внутри мяча спрятан ключ! Забери его.")
+            mission_step = 2
+            _message("В мяче оказался ключ от подсобки спортзала. Забери его.")
         "key_gym":
             _pickup(interact_target,id)
-            mission_step = 4
-            _message("Ключ из мяча найден. Проверь столовую — там батарейка.")
-        "battery":
-            _pickup(interact_target,id)
-            mission_step = 5
-            _message("Батарейка найдена. Теперь найди отвёртку в кабинете труда.")
-        "screwdriver":
-            _pickup(interact_target,id)
-            mission_step = 6
-            _message("Отвёртка найдена. Найди подсобку за спортзалом.")
+            mission_step = 3
+            _message("Ключ найден. Открой им дверь маленькой подсобки рядом со спортзалом.")
         "storeroom_door":
-            if not inventory.has("battery") or not inventory.has("key_gym"):
-                _message("Электронному замку нужна батарейка, а двери — ключ из мяча.")
+            if not inventory.has("key_gym"):
+                _message("Подсобка заперта. Ключ лежал внутри баскетбольного мяча.")
                 return
-            if not inventory.has("screwdriver"):
-                _message("Замок закручен. Нужна отвёртка из кабинета труда.")
-                return
-            storeroom_open = true
             _consume_inventory_item("key_gym")
-            _consume_inventory_item("battery")
-            _consume_inventory_item("screwdriver")
+            storeroom_open = true
+            if is_instance_valid(storeroom_door_barrier):
+                storeroom_door_barrier.queue_free()
             interact_target.visible = false
             interact_target.set_meta("taken",true)
-            _set_campaign_item_visible("exit_key",true)
-            _message("Подсобка открыта! Внутри лежит ключ запасного выхода.")
-            mission_step = 7
-        "exit_key":
-            if not storeroom_open:
-                _message("Ключ запасного выхода находится в подсобке.")
-                return
+            _set_campaign_item_visible("crowbar",true)
+            mission_step = 3
+            _message("Подсобка открыта. Забери лом у стеллажа.")
+        "crowbar":
             _pickup(interact_target,id)
-            door_out_open = true
-            _consume_inventory_item("exit_key")
+            mission_step = 4
+            _message("Лом найден. Иди к запасному выходу и убери доски.")
+        "boards":
+            if not inventory.has("crowbar"):
+                _message("Доски крепко прибиты. Нужен лом из подсобки спортзала.")
+                return
+            _consume_inventory_item("crowbar")
+            interact_target.visible = false
+            interact_target.set_meta("taken",true)
+            if is_instance_valid(boards_barrier):
+                boards_barrier.queue_free()
             if is_instance_valid(yard_door_barrier):
                 yard_door_barrier.queue_free()
-            mission_step = 8
-            _message("Запасная дверь открыта! Беги на улицу!")
-        "phone":
-            if not phone_charged:
-                _message("Телефон разряжен. Найди зарядку в гараже и включи электричество.")
-                return
-            if not phone_called:
-                phone_called = true
-                mission_step = 12
-                _message("— Алло, помоги! Я за школой, меня преследует Егор!\\n— Беги к старой автобусной остановке!")
-            else:
-                _message("Знакомый ждёт тебя у остановки. Скорее туда!")
-        "charger":
+            door_out_open = true
+            mission_step = 5
+            _message("Доски убраны, запасной выход открыт! Во дворе выбери один из двух способов побега.")
+        "heli_blades","heli_key","snow_wheels","snow_engine","snow_key":
             _pickup(interact_target,id)
-            mission_step = 11
-            if power_on:
-                phone_charged = true
-                _message("Зарядка подключена. Телефон включился!")
-            else:
-                _message("Зарядка найдена. Найди щит и включи три выключателя.")
-        "switch_a":
-            _activate_switch(interact_target)
-        "switch_b":
-            _activate_switch(interact_target)
-        "switch_c":
-            _activate_switch(interact_target)
+            _message("Деталь добавлена. Осмотри транспорт и собери всё необходимое для запуска.")
+        "heli_exit":
+            if not inventory.has("heli_blades") or not inventory.has("heli_key"):
+                _message("Для вертолёта нужны лопасти и ключ. Они находятся на крыше.")
+                return
+            _finish("helicopter")
+        "snow_exit":
+            if not inventory.has("snow_wheels") or not inventory.has("snow_engine") or not inventory.has("snow_key"):
+                _message("Для снегоуборщика нужны колёса, двигатель и ключ. Все детали лежат во дворе.")
+                return
+            _finish("snowblower")
         "hiding_spot":
             is_hidden = not is_hidden
             player.visible = not is_hidden
             _message("Ты спрятался в шкафчике. Нажми ДЕЙСТВИЕ, чтобы выйти." if is_hidden else "Ты вышел из укрытия.")
-        "bus_stop":
-            if phone_called:
-                _finish("bus")
-            else:
-                _message("Сначала позвони знакомому с заряженного телефона!")
-        "dead_end":
-            _finish("bad")
         _:
-            _pickup(interact_target,id)
+            _message("С этим предметом сейчас ничего делать не нужно.")
     _update_status()
-
-
-func _open_code_dialog() -> void:
-    if is_instance_valid(code_dialog):
-        code_dialog.popup_centered()
-        return
-    code_dialog = AcceptDialog.new()
-    code_dialog.title = "КОДОВЫЙ ШКАФЧИК"
-    code_dialog.dialog_text = "Введи четырёхзначный код из загадки на компьютере."
-    code_dialog.ok_button_text = "ОТКРЫТЬ"
-    code_input = LineEdit.new()
-    code_input.placeholder_text = "Код"
-    code_input.max_length = 4
-    code_input.custom_minimum_size = Vector2(260,42)
-    code_dialog.add_child(code_input)
-    code_dialog.confirmed.connect(_submit_locker_code)
-    add_child(code_dialog)
-    code_dialog.popup_centered(Vector2i(420,220))
-
-
-func _submit_locker_code() -> void:
-    if code_input.text.strip_edges() == "2415":
-        locker_unlocked = true
-        _set_campaign_item_visible("key_cabinet",true)
-        _message("Шкафчик открыт! Забери ключ от спортзала.")
-    else:
-        _message("Неверный код. Подсказка: ответ на загадку — часы.")
-
 
 func _consume_inventory_item(item_id: String) -> void:
     inventory.erase(item_id)
@@ -2069,7 +2004,7 @@ func _pickup(item: Node3D, id: String) -> void:
 
 func _update_status() -> void:
     var count := inventory.size()
-    status_label.text = "ПОБЕГ ОТ ЕГОРА 3D\nЗадание %d/13 | Предметов: %d | Секреты: %d/7\nВыносливость: %d%%\n%s" % [mini(mission_step+1,13),count,secrets_found,int(stamina),mission_names[clampi(mission_step,0,mission_names.size()-1)]]
+    status_label.text = "ПОБЕГ ОТ ЕГОРА 3D\nЗадание %d/%d | Предметов: %d | Секреты: %d/7\nВыносливость: %d%%\n%s" % [mini(mission_step+1,mission_names.size()),mission_names.size(),count,secrets_found,int(stamina),mission_names[clampi(mission_step,0,mission_names.size()-1)]]
 
 func _mark(id: String) -> String:
     return "✓" if inventory.has(id) else "—"
@@ -2097,6 +2032,7 @@ func _save_checkpoint() -> void:
     save.set_value("game","enemy_alerted",enemy_alerted)
     save.set_value("game","enemy_last_seen",enemy_last_seen)
     save.set_value("game","computer_solved",computer_solved)
+    save.set_value("game","ball_cut",ball_cut)
     save.set_value("game","locker_unlocked",locker_unlocked)
     save.set_value("game","storeroom_open",storeroom_open)
     save.set_value("game","door_out_open",door_out_open)
@@ -2135,6 +2071,7 @@ func _continue_game() -> void:
             item.visible = false
             item.set_meta("taken",true)
     computer_solved = bool(save.get_value("game","computer_solved",false))
+    ball_cut = bool(save.get_value("game","ball_cut",false))
     locker_unlocked = bool(save.get_value("game","locker_unlocked",false))
     storeroom_open = bool(save.get_value("game","storeroom_open",false))
     door_out_open = bool(save.get_value("game","door_out_open",false))
@@ -2144,13 +2081,19 @@ func _continue_game() -> void:
     switches_activated = int(save.get_value("game","switches_activated",0))
     if mission_step >= 1 and is_instance_valid(class_door_barrier):
         class_door_barrier.queue_free()
-    if locker_unlocked and is_instance_valid(gym_door_barrier):
-        gym_door_barrier.queue_free()
-    if door_out_open and is_instance_valid(yard_door_barrier):
-        yard_door_barrier.queue_free()
+    if ball_cut:
+        _set_campaign_item_visible("basketball",false)
+        _set_campaign_item_visible("key_gym",not inventory.has("key_gym") and not storeroom_open)
     if storeroom_open:
-        _set_campaign_item_visible("exit_key",not inventory.has("exit_key"))
+        if is_instance_valid(storeroom_door_barrier):
+            storeroom_door_barrier.queue_free()
         _set_campaign_item_visible("storeroom_door",false)
+        _set_campaign_item_visible("crowbar",not inventory.has("crowbar") and not door_out_open)
+    if door_out_open:
+        if is_instance_valid(boards_barrier):
+            boards_barrier.queue_free()
+        if is_instance_valid(yard_door_barrier):
+            yard_door_barrier.queue_free()
     player.global_position = save.get_value("game","player_position",player.global_position)
     enemy.global_position = save.get_value("game","enemy_position",enemy.global_position)
     enemy_alerted = bool(save.get_value("game","enemy_alerted",false))
@@ -2181,14 +2124,15 @@ func _finish(which: String) -> void:
     enemy_active = false
     end_panel.visible = true
     var label := end_panel.get_child(0) as Label
-    if which == "bus":
-        var elapsed := int((Time.get_ticks_msec()-game_start_ticks)/1000)
-        label.text = "КОНЦОВКА: НАСТОЯЩИЙ ПОБЕГ\\nАвтобус увозит тебя от школы. Егор опоздал!\\nВремя: %02d:%02d\\nСекреты: %d/7" % [elapsed/60,elapsed%60,secrets_found]
+    var elapsed := int((Time.get_ticks_msec()-game_start_ticks)/1000)
+    if which == "helicopter":
+        label.text = "КОНЦОВКА: ВЕРТОЛЁТ\nТы закрепил лопасти и запустил вертолёт. Друзья помогли выбраться, и вы улетели от школы!\nВремя: %02d:%02d\nСекреты: %d/7" % [elapsed/60,elapsed%60,secrets_found]
+    elif which == "snowblower":
+        label.text = "КОНЦОВКА: СНЕЖНЫЙ МАРШРУТ\nТы собрал снегоуборщик. Друзья сели рядом, и вы пробились через снежную дорогу!\nВремя: %02d:%02d\nСекреты: %d/7" % [elapsed/60,elapsed%60,secrets_found]
     elif which == "bad":
-        label.text = "КОНЦОВКА: ПОСЛЕДНИЙ УРОК\\nЕгор преградил дорогу. Экран темнеет…\\nТы снова за партой в кабинете №21.\\nЕгор: «Ну что, начнём сначала?»"
+        label.text = "КОНЦОВКА: ПОСЛЕДНИЙ УРОК\nЕгор преградил дорогу. Экран темнеет…\nТы снова за партой в кабинете №21.\nЕгор: «Ну что, начнём сначала?»"
     else:
         label.text = "Егор поймал тебя! Попробуй ещё раз."
-
 
 func _make_material(color: Color, rough: float = 0.8, metal: float = 0.0) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()

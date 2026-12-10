@@ -179,6 +179,7 @@ func _build_world() -> void:
     # поэтому отделка физически не заходит на дверные проёмы.
     _build_clean_wall_details()
     _build_restroom_details()
+    _build_gym_details()
     for row in range(3):
         for col in range(2):
             _build_school_desk("Кабинет 21 — парта",13.0+float(col)*4.0,-20.0+float(row)*2.65,4.35)
@@ -304,6 +305,23 @@ func _build_restroom_details() -> void:
         _detail_box("Туалет — зеркало",Vector3(10.72,2.05,z),Vector3(0.035,1.15,0.72),Color(0.38,0.55,0.61),0.03)
     _detail_box("Туалет — указатель",Vector3(3.58,2.85,-15.0),Vector3(0.05,0.38,1.0),Color(0.22,0.43,0.36),0.03)
 
+
+func _build_gym_details() -> void:
+    # Спортзал: разметка площадки, щит, кольцо, скамья и стойка для инвентаря.
+    var court_line := Color(0.92,0.88,0.72)
+    for x in [-11.2,-4.0]:
+        _detail_box("Спортзал — боковая линия",Vector3(x,0.025,15.5),Vector3(0.055,0.025,13.2),court_line)
+    for z in [8.9,22.1]:
+        _detail_box("Спортзал — лицевая линия",Vector3(-7.6,0.025,z),Vector3(7.2,0.025,0.055),court_line)
+    _detail_box("Спортзал — центральная линия",Vector3(-7.6,0.026,15.5),Vector3(7.2,0.025,0.055),court_line)
+    _detail_box("Спортзал — центральный круг",Vector3(-7.6,0.03,15.5),Vector3(2.2,0.025,2.2),Color(0.25,0.42,0.48))
+    _detail_box("Спортзал — щит баскетбольной корзины",Vector3(-4.15,3.15,15.5),Vector3(0.12,1.05,1.75),Color(0.88,0.9,0.86))
+    _detail_box("Спортзал — разметка щита",Vector3(-4.075,3.12,15.5),Vector3(0.025,0.48,0.72),Color(0.78,0.24,0.12))
+    _detail_box("Спортзал — баскетбольное кольцо",Vector3(-3.85,2.72,15.5),Vector3(0.62,0.06,0.62),Color(0.85,0.3,0.08),0.35)
+    _detail_box("Спортзал — стойка корзины",Vector3(-4.35,2.65,15.5),Vector3(0.12,1.1,0.12),Color(0.2,0.22,0.23),0.4)
+    _solid_detail_box("Спортзал — скамья",Vector3(-6.0,0.48,20.8),Vector3(3.2,0.9,0.55),Color(0.42,0.28,0.18))
+    _solid_detail_box("Спортзал — стойка для мячей",Vector3(-10.8,1.0,20.2),Vector3(0.55,1.8,1.8),Color(0.22,0.29,0.31),0.35)
+    _detail_box("Табличка СПОРТЗАЛ",Vector3(-8.0,3.35,8.0),Vector3(2.0,0.45,0.06),Color(0.18,0.35,0.39))
 
 func _build_clean_wall_details() -> void:
     # Smooth, continuous floor and ceiling edges; the corridor remains uncluttered.
@@ -1875,6 +1893,9 @@ func _interact() -> void:
             mission_step = 1
             _message("Дверь класса открыта. Теперь возьми ножницы со стола учителя.")
         "scissors":
+            if mission_step < 1:
+                _message("Сначала найди ключ на столе и открой дверь класса.")
+                return
             _pickup(interact_target,id)
             mission_step = 2
             _message("Ножницы у тебя. Спускайся на первый этаж и иди в спортзал — там лежит баскетбольный мяч.")

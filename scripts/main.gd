@@ -1069,13 +1069,13 @@ func _build_enemy_navigation() -> void:
     for edge in edges:
         enemy_navigation.connect_points(int(edge[0]),int(edge[1]),true)
     enemy_patrol_points = [
-        points[16],points[12],points[11],points[10],points[13],
-        points[18],points[17],points[13],points[10],points[9],
-        points[8],points[7],points[3],points[23],points[24],
-        points[27],points[28],points[29],points[30],points[31],
-        points[29],points[28],points[27],points[24],points[23],
-        points[3],points[2],points[19],points[20],
-        points[19],points[2],points[1],points[21],points[22]
+        points[32],points[16],points[15],points[12],points[11],
+        points[10],points[13],points[14],points[18],points[17],
+        points[13],points[10],points[9],points[8],points[7],
+        points[3],points[2],points[1],points[21],points[22],
+        points[21],points[1],points[0],points[1],points[2],
+        points[19],points[20],points[19],points[2],points[3],
+        points[7],points[8],points[9],points[10]
     ]
     enemy_patrol_index = 0
     enemy_path.clear()

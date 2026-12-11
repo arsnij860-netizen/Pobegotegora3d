@@ -2213,7 +2213,7 @@ func _build_school_desk(n: String, x: float, z: float, floor_y: float) -> void:
     var top_color := Color(0.57,0.39,0.24)
     var frame_color := Color(0.24,0.28,0.29)
     var seat_color := Color(0.40,0.25,0.16)
-    _desk_collision_box(n+" — столешница",Vector3(x,floor_y+0.86,z),Vector3(1.75,0.14,0.95),top_color)
+    _desk_top_collision_box(n+" — столешница",Vector3(x,floor_y+0.86,z),Vector3(1.75,0.14,0.95),top_color)
     for dx in [-0.73,0.73]:
         for dz in [-0.34,0.34]:
             _desk_collision_box(n+" — ножка",Vector3(x+dx,floor_y+0.43,z+dz),Vector3(0.09,0.86,0.09),frame_color,0.55)
@@ -2221,9 +2221,13 @@ func _build_school_desk(n: String, x: float, z: float, floor_y: float) -> void:
     _desk_collision_box(n+" — спинка",Vector3(x,floor_y+0.91,z+1.43),Vector3(0.92,0.78,0.12),seat_color)
 
 
+func _desk_top_collision_box(n: String,p: Vector3,size: Vector3,color: Color,metal: float = 0.0) -> StaticBody3D:
+    # Столешницы блокируют корпус Егора, чтобы он не проходил сквозь парты.
+    # Ножки и сиденья остаются на отдельном слое, чтобы не цеплять его капсулу.
+    return _solid_detail_box(n,p,size,color,metal)
+
 func _desk_collision_box(n: String,p: Vector3,size: Vector3,color: Color,metal: float = 0.0) -> StaticBody3D:
     var body := _solid_detail_box(n,p,size,color,metal)
-    # Столы остаются твёрдыми для игрока, но Егор не цепляется за ножки и края.
     body.collision_layer = 2
     return body
 

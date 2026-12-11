@@ -1487,41 +1487,37 @@ func _physics_process(delta: float) -> void:
 
     if enemy_active and is_instance_valid(enemy):
         var can_see := enemy_hunt_enabled and _enemy_can_see_player()
-        if can_see:
-            enemy_last_seen = player.global_position
-            enemy_alerted = true
-            enemy_search_timer = 14.0
-            enemy_search_step = 0
-
         var target_position: Vector3
-        var move_speed := 2.45
+        var move_speed := 2.65
+        var direct_chase := false
+
         if enemy_alerted and enemy_hunt_enabled:
-            move_speed = maxf(enemy_speed,5.6)
+            move_speed = maxf(enemy_speed,5.8)
             if can_see:
+                enemy_last_seen = player.global_position
+                enemy_search_timer = 12.0
+                enemy_search_step = 0
                 target_position = player.global_position
-                enemy_last_seen = target_position
+                direct_chase = true
             else:
-                # После потери игрока Егор проверяет несколько точек вокруг места,
-                # где видел его в последний раз, затем возвращается к патрулю.
                 enemy_search_timer = maxf(0.0,enemy_search_timer-delta)
                 var search_offsets := [
                     Vector3(2.4,0.0,0.0),Vector3(0.0,0.0,2.4),
-                    Vector3(-2.4,0.0,0.0),Vector3(0.0,0.0,-2.4),
-                    Vector3(1.6,0.0,1.6),Vector3(-1.6,0.0,-1.6)
+                    Vector3(-2.4,0.0,0.0),Vector3(0.0,0.0,-2.4)
                 ]
                 target_position = enemy_last_seen + search_offsets[enemy_search_step % search_offsets.size()]
-                if enemy.global_position.distance_to(target_position) < 0.95:
+                if enemy.global_position.distance_to(target_position) < 1.1:
                     enemy_search_step += 1
                 if enemy_search_timer <= 0.0:
                     enemy_alerted = false
                     enemy_path.clear()
                     enemy_path_timer = 0.0
+                    enemy_path_goal_valid = false
         else:
             if enemy_patrol_points.is_empty():
                 return
             target_position = enemy_patrol_points[enemy_patrol_index]
-            move_speed = 2.45
-            if enemy.global_position.distance_to(target_position) < 1.35:
+            if enemy.global_position.distance_to(target_position) < 1.15:
                 enemy_patrol_index = (enemy_patrol_index+1) % enemy_patrol_points.size()
                 target_position = enemy_patrol_points[enemy_patrol_index]
                 enemy_path.clear()
@@ -1529,87 +1525,61 @@ func _physics_process(delta: float) -> void:
                 enemy_path_timer = 0.0
                 enemy_path_goal_valid = false
 
-        enemy_path_timer -= delta
-        var goal_changed := not enemy_path_goal_valid or enemy_path_goal.distance_to(target_position) > (1.35 if enemy_alerted else 0.45)
-        if enemy_path_timer <= 0.0 and (goal_changed or enemy_path.is_empty()):
-            _refresh_enemy_path(target_position)
-            enemy_path_timer = 0.85 if enemy_alerted else 1.15
+        var move_direction := Vector3.ZERO
+        if direct_chase:
+            # При чистой видимости Егор идёт прямо к игроку. Не меняет сторону
+            # обхода каждый кадр и не дёргается между соседними точками маршрута.
+            var direct := Vector3(target_position.x-enemy.global_position.x,0.0,target_position.z-enemy.global_position.z)
+            if direct.length() > 0.25:
+                move_direction = direct.normalized()
+        else:
+            enemy_path_timer -= delta
+            var goal_changed := not enemy_path_goal_valid or enemy_path_goal.distance_to(target_position) > (2.8 if enemy_alerted else 0.8)
+            if enemy_path_timer <= 0.0 and (goal_changed or enemy_path.is_empty()):
+                _refresh_enemy_path(target_position)
+                enemy_path_timer = 1.4 if enemy_alerted else 1.8
+            while enemy_path_index < enemy_path.size() and enemy.global_position.distance_to(enemy_path[enemy_path_index]) < 1.0:
+                enemy_path_index += 1
+            if enemy_path_index < enemy_path.size():
+                var waypoint := enemy_path[enemy_path_index]
+                var toward := Vector3(waypoint.x-enemy.global_position.x,0.0,waypoint.z-enemy.global_position.z)
+                if toward.length() > 0.22:
+                    move_direction = toward.normalized()
 
-        while enemy_path_index < enemy_path.size() and enemy.global_position.distance_to(enemy_path[enemy_path_index]) < 0.8:
-            enemy_path_index += 1
-
-        # Не идёт напрямик сквозь стену к цели: двигается только по рассчитанным узлам.
-        var next_position := enemy.global_position
-        if enemy_path_index < enemy_path.size():
-            next_position = enemy_path[enemy_path_index]
-        elif can_see:
-            next_position = player.global_position
-        var flat_target := Vector3(next_position.x-enemy.global_position.x,0.0,next_position.z-enemy.global_position.z)
-        if flat_target.length() > 0.22:
-            var move_direction := flat_target.normalized()
-            if not _enemy_direction_clear(move_direction,0.72):
-                var left := Vector3(-move_direction.z,0.0,move_direction.x)
-                var right := -left
-                if _enemy_direction_clear(left,0.95):
-                    move_direction = (move_direction*0.25+left*0.75).normalized()
-                elif _enemy_direction_clear(right,0.95):
-                    move_direction = (move_direction*0.25+right*0.75).normalized()
-                else:
-                    enemy.velocity.x = 0.0
-                    enemy.velocity.z = 0.0
-                    enemy_path_timer = 0.0
+        if move_direction.length_squared() > 0.001:
             enemy.look_at(Vector3(enemy.global_position.x+move_direction.x,enemy.global_position.y,enemy.global_position.z+move_direction.z))
             enemy.velocity.x = move_direction.x*move_speed
             enemy.velocity.z = move_direction.z*move_speed
-            var height_delta := next_position.y-enemy.global_position.y
-            if absf(height_delta) > 0.28 and enemy.is_on_floor():
-                enemy.velocity.y = clampf(height_delta*2.0,-2.8,2.8)
         else:
-            enemy.velocity.x = move_toward(enemy.velocity.x,0.0,12.0*delta)
-            enemy.velocity.z = move_toward(enemy.velocity.z,0.0,12.0*delta)
+            enemy.velocity.x = move_toward(enemy.velocity.x,0.0,14.0*delta)
+            enemy.velocity.z = move_toward(enemy.velocity.z,0.0,14.0*delta)
 
         if not enemy.is_on_floor():
             enemy.velocity.y -= 20.0*delta
-        elif enemy.velocity.y < 0.0:
+        else:
             enemy.velocity.y = 0.0
         enemy.move_and_slide()
 
-        # Детектор застревания: если скорость задана, но Егор почти не сместился,
-        # он сбрасывает маршрут, делает безопасный шаг назад и ищет путь заново.
+        # Если упёрся в стену/угол, пересчитываем маршрут с паузой,
+        # но не толкаем его случайно влево-вправо и не телепортируем.
         enemy_recovery_cooldown = maxf(0.0,enemy_recovery_cooldown-delta)
         var moved_distance := enemy.global_position.distance_to(enemy_previous_position)
-        if moved_distance < 0.055 and Vector2(enemy.velocity.x,enemy.velocity.z).length() > 0.8:
+        if move_direction.length_squared() > 0.01 and moved_distance < 0.035:
             enemy_stuck_timer += delta
         else:
             enemy_stuck_timer = maxf(0.0,enemy_stuck_timer-delta*2.0)
         enemy_previous_position = enemy.global_position
-        if enemy_stuck_timer > 0.9 and enemy_recovery_cooldown <= 0.0:
+        if enemy_stuck_timer > 0.8 and enemy_recovery_cooldown <= 0.0:
             enemy_stuck_timer = 0.0
             enemy_recovery_cooldown = 1.0
             enemy_path.clear()
             enemy_path_index = 0
             enemy_path_timer = 0.0
             enemy_path_goal_valid = false
-            var escape_dirs := [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]
-            var escaped := false
-            for escape_dir in escape_dirs:
-                if _enemy_direction_clear(escape_dir,1.35):
-                    enemy.velocity.x = escape_dir.x*2.2
-                    enemy.velocity.z = escape_dir.z*2.2
-                    enemy.move_and_slide()
-                    escaped = true
-                    break
-            if not escaped:
-                var safe_id := _nearest_enemy_nav_point(enemy.global_position)
-                if safe_id >= 0:
-                    var safe_position := enemy_navigation.get_point_position(safe_id)
-                    if enemy.global_position.distance_to(safe_position) > 1.8:
-                        enemy.global_position = safe_position + Vector3(0,0.15,0)
             _refresh_enemy_path(target_position)
 
         if enemy_hunt_enabled and enemy.global_position.distance_to(player.global_position) < 1.35:
             _caught()
-
 
 func _enemy_direction_clear(direction: Vector3,distance: float) -> bool:
     if direction.length_squared() < 0.001:

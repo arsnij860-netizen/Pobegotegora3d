@@ -1168,27 +1168,27 @@ func _build_ui() -> void:
     joystick.anchor_top = 1.0
     joystick.anchor_bottom = 1.0
     joystick.offset_left = 0
-    joystick.offset_right = 174
-    joystick.offset_top = -190
+    joystick.offset_right = 148
+    joystick.offset_top = -164
     joystick.offset_bottom = -16
     joystick.mouse_filter = Control.MOUSE_FILTER_STOP
     joystick.gui_input.connect(_on_joystick_input)
     layer.add_child(joystick)
 
     var circle := ColorRect.new()
-    circle.position = Vector2(7, 7)
-    circle.size = Vector2(160, 160)
+    circle.position = Vector2(4, 4)
+    circle.size = Vector2(140, 140)
     circle.color = Color(0.025, 0.045, 0.06, 0.48)
     circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    circle.add_theme_stylebox_override("panel", _ui_style(Color(0.025, 0.045, 0.06, 0.48), Color(0.82, 0.82, 0.74, 0.65), 80))
+    circle.add_theme_stylebox_override("panel", _ui_style(Color(0.025, 0.045, 0.06, 0.38), Color(0.82, 0.82, 0.74, 0.55), 70))
     joystick.add_child(circle)
 
     joystick_knob = ColorRect.new()
-    joystick_knob.position = Vector2(57, 57)
-    joystick_knob.size = Vector2(60, 60)
+    joystick_knob.position = Vector2(49, 49)
+    joystick_knob.size = Vector2(50, 50)
     joystick_knob.color = Color(0.82, 0.84, 0.78, 0.82)
     joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    joystick_knob.add_theme_stylebox_override("panel", _ui_style(Color(0.82, 0.84, 0.78, 0.82), Color(1, 1, 1, 0.9), 40))
+    joystick_knob.add_theme_stylebox_override("panel", _ui_style(Color(0.82, 0.84, 0.78, 0.68), Color(1, 1, 1, 0.82), 25))
     joystick.add_child(joystick_knob)
 
     # Three quick slots, similar to a compact adventure-game inventory.
@@ -1243,18 +1243,18 @@ func _build_ui() -> void:
     layer.add_child(sprint_button)
 
     interact_button = Button.new()
-    interact_button.text = "ДЕЙСТВИЕ"
+    interact_button.text = "✋"
     interact_button.anchor_left = 1
     interact_button.anchor_right = 1
     interact_button.anchor_top = 1
     interact_button.anchor_bottom = 1
-    interact_button.offset_left = -174
-    interact_button.offset_right = -20
-    interact_button.offset_top = -178
-    interact_button.offset_bottom = -116
-    interact_button.add_theme_font_size_override("font_size", 17)
-    interact_button.add_theme_stylebox_override("normal", _ui_style(Color(0.12, 0.28, 0.23, 0.92), Color(0.75, 0.88, 0.72), 14))
-    interact_button.add_theme_stylebox_override("pressed", _ui_style(Color(0.2, 0.42, 0.31, 1), Color(1, 1, 1), 14))
+    interact_button.offset_left = -142
+    interact_button.offset_right = -26
+    interact_button.offset_top = -164
+    interact_button.offset_bottom = -48
+    interact_button.add_theme_font_size_override("font_size", 34)
+    interact_button.add_theme_stylebox_override("normal", _ui_style(Color(0.12, 0.28, 0.23, 0.72), Color(0.88, 0.94, 0.86, 0.88), 58))
+    interact_button.add_theme_stylebox_override("pressed", _ui_style(Color(0.2, 0.42, 0.31, 0.96), Color(1, 1, 1), 58))
     interact_button.focus_mode = Control.FOCUS_NONE
     interact_button.pressed.connect(_interact)
     layer.add_child(interact_button)
